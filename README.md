@@ -6,7 +6,7 @@ This repository is private. Credentials, API caches and local databases are excl
 
 ## Scope
 
-US stocks and ETFs, daily split-adjusted prices, requests/JSON, pandas/NumPy cleaning, SQLite caching, portfolio risk, standardized PCA, rolling/EWMA volatility, hypothetical stress tests, and a shared Dash interface with professional and personal report modes.
+US stocks and ETFs, daily split-adjusted prices, requests/JSON, pandas/NumPy cleaning, SQLite caching, portfolio risk, standardized PCA, rolling/EWMA volatility, hypothetical stress tests, and two independent Dash interfaces backed by the same data and statistical functions.
 
 ## Start with the notebook
 
@@ -34,7 +34,14 @@ $env:TWELVE_DATA_API_KEY = [System.Net.NetworkCredential]::new('', $riskApiSecre
 .venv\Scripts\python.exe app.py
 ```
 
-Open http://127.0.0.1:8050. Search for a company or ticker, select the desired US listing, edit amounts, select dates, choose a user mode and click **Run Analysis**. Remove assets using the selector's ×. In professional mode, edit the rolling window, PCA threshold, EWMA decay and asset-level shocks. Click **Run Analysis** again after changing inputs or mode. Download the generated report as Markdown.
+Open either interface:
+
+- **Personal Risk Report:** http://127.0.0.1:8050/personal — simplified inputs, inline risk charts and an automatic English report.
+- **Professional Analysis:** http://127.0.0.1:8050/professional — portfolio charts, multi-asset PCA, rolling/EWMA volatility and asset-level stress controls.
+
+Type a company name or ticker. Matching suggestions appear automatically after a short typing pause; click **+ Add**, then keep searching to add more stocks or ETFs, up to 12 assets. Each asset has its own editable investment amount. Total capital and percentage weights update automatically; remove assets using the selector's ×. PCA processes all selected varying assets together, requiring at least two.
+
+Choose dates and click **Generate My Report** or **Run Analysis**. Interactive charts appear directly on the same page, before the personal report's longer text, and successful runs scroll to the results. Each interface retains its own portfolio and results when using the navigation links. Both share the SQLite cache and calculation functions. Rerun after changing inputs. The generated report can also be downloaded as Markdown.
 
 For macOS/Linux, use `.venv/bin/python` and configure the same environment variable. The `.env.example` file documents the variable; the app deliberately does not read `.env` automatically.
 

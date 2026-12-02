@@ -3,16 +3,17 @@
   ".gitignore": "8240747181b634a9be4aef863b32eb0fd3c949b491bececb3e2da1ca4e925e90",
   "app.py": "a3eca550fe2250816e513aed74c1e08c701de39f373641b1100feb0d19e130c1",
   "COURSE_ALIGNMENT.md": "1e6668d74d126713e5b9075f9714df37232212f28fa3f376cf74c70ed7a2954d",
-  "dashboard.py": "51e21ebada547e376bb64bd25f22d8d5d0f68dc62673e2d70276576cc56b3f4e",
+  "dashboard.py": "1631d239333d2ddc551fa7716f939b1f2a898dcc4a2f20f1f356f66071af4e2b",
   "Example_Risk_Report.md": "5011740e35c4170e4de80f61980b033e4913b891497edaa4d6c9c693d7d27bda",
-  "Portfolio_Risk_Analysis.html": "7f8907d1ee8fa765adf8feb3b4fbea045c033fdffbbbec80d7019e552a52e713",
-  "Portfolio_Risk_Analysis.ipynb": "747b33ed3bf97dd2bfd7b802c62b37b046a153183488818e890b414e09cff802",
-  "PRESENTATION_GUIDE.md": "b2e24bad8c9d2ce5e9f86420c23b0e078b1306d547ab2d829f48965b8a95f585",
-  "README.md": "6abea14fd992ad370025b2b4a07873324cbbdfacbf3cce754f0c42fea984fd4f",
+  "Portfolio_Risk_Analysis.html": "bbc9e2d5ad675daffb1132c6e383400e85f46e7b242dcb5a27d4787367584d55",
+  "Portfolio_Risk_Analysis.ipynb": "51a20c125a1dd36a0d3a71ab9ffb5d74614b57897504d93f8e3bf9c427fa821f",
+  "PRESENTATION_GUIDE.md": "31a85e7583d3282b3623d52f7b4428b58c5846d5cbd738efb75dd602d8a233bf",
+  "README.md": "f83e65da757ce27a3fa5d34c1bc5acd6b95ac4ece8280ff25e3618dc43d46841",
   "requirements-tested.txt": "7646a5184d2ec9e0aca6894e1e62adfb9667c23012e78f9ee5cdef763b667109",
   "requirements.txt": "3b9b03bd268210d3634604c06c77be5e216b01804d7edf00734519ada0fbebaf",
   "risk_charts.py": "f1f27ec0e581a4121e02e956792799b82f8905f694dcc43eb5d4bbf8f47c00ee",
   "risk_core.py": "57ef97ea089d9c497888605ff53e052cf0d609a9a17fd814722367ded9c20058",
+  "tests/test_dashboard_workspaces.py": "7663e37f5d60bdfd53dd1561bb5ad434f2b177a1bfbaa63513c7731a7b453625",
   "tests/test_project.py": "3cbfc7b67d6ba684f2d96484647796861795449649f10ec51e7c98904eaf7b79",
-  "VALIDATION.md": "dc05ba70ca3a573b891fb0c66e59317428fed8cd6c2af64487534e8d86304b23"
+  "VALIDATION.md": "af750eb43f3fe1b4c95c3f4d2872374ec6db4108ac807ee3e692b3df526cb74f"
 }

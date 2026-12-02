@@ -4,7 +4,7 @@ Execution date: 2 December 2026. This document records observed results and sepa
 
 ## Automated numerical and integration checks
 
-`python -m pytest -q`: **31 passed**. Coverage includes positive allocations and rejected malformed inputs; weighted-return arithmetic and compounding; covariance/portfolio volatility identity; initial-loss drawdown; standardized PCA invariance and orthonormal coefficients; rolling-window sample variance; independent EWMA recursion and no use of future observations; cleaning and conflicting duplicates; missing-date alignment; empty SQLite initialization, insertion, reuse and refresh; safe API errors; report/result consistency; date boundaries; Dash routes; and a full two-asset service/Plotly rendering path.
+`python -m pytest -q`: **36 passed**. Coverage includes positive allocations and rejected malformed inputs; weighted-return arithmetic and compounding; covariance/portfolio volatility identity; initial-loss drawdown; standardized PCA invariance and orthonormal coefficients; rolling-window sample variance; independent EWMA recursion and no use of future observations; cleaning and conflicting duplicates; missing-date alignment; empty SQLite initialization, insertion, reuse and refresh; safe API errors; report/result consistency; date boundaries; Dash routes; and a full two-asset service/Plotly rendering path. Workspace callback tests additionally cover independent routes, automatic search suggestions, two successive asset additions, retained investment amounts, asset removal, 75%/25% weights, graph outputs in both interfaces and PCA coefficients for both selected assets.
 
 The two-asset fixture is synthetic and used solely for software and numerical testing. It is not presented as real portfolio evidence. Dash emits a deprecation warning for its built-in DataTable on the tested version; the current component works, and a future major Dash version may require migration. The supported dependency range is bounded.
 
@@ -19,18 +19,20 @@ The two-asset fixture is synthetic and used solely for software and numerical te
 
 ## Notebook execution
 
-The notebook contains **54 cells, including 35 code cells**. All code cells were executed sequentially in a fresh local Python kernel, with real API data or disclosed cache reuse. Outputs include tables, SQL queries, financial charts, automatic interpretations, a generated report, numerical assertions and the Dashboard definition. The notebook executes its Dash inline launch and checks the running server over HTTP; saved frames require a live kernel to operate.
+The updated notebook contains **55 cells, including 36 code cells**. All code cells were executed sequentially in a fresh local Python kernel, with real API data or disclosed cache reuse. Outputs include tables, SQL queries, financial charts, automatic interpretations, a generated report, numerical assertions and both dashboard interfaces. The notebook executes its Dash inline launch and checks the running server over HTTP; saved frames require a live kernel to operate.
 
 The HTML export and all six saved chart images were inspected for presentation. An observed title/legend overlap was repaired and the charts regenerated. Currency in Markdown reports uses the explicit USD prefix to avoid accidental MathJax parsing. The static HTML preview replaces the inactive notebook iframe with a launch explanation; the original notebook retains the actually executed launch output. PCA charts were additionally rendered and visually inspected using the clearly labeled synthetic validation fixture, without claiming real-data PCA access. A successful code run alone was not treated as a visual check.
 
 ## Browser workflow
 
-Observed locally at http://127.0.0.1:8050:
+Observed locally at http://127.0.0.1:8050, with separate `/personal` and `/professional` interfaces:
 
 - Empty portfolio produces a friendly validation message.
-- Searching **Apple** returns actual matches; selecting AAPL populates the editable amount/shock table and shows a total of $1,000 with 100% weight.
-- Clicking **Run Analysis** retrieves real history and renders the Personal Risk Report with volatility, drawdown, cumulative return and scenario losses.
-- Switching to Professional Analysis reveals model controls; rerunning displays portfolio views, time-series risk, stress chart/table, and the appropriate single-asset PCA unavailable message.
+- Typing **Apple** automatically shows clickable matching suggestions. Clicking **+ Add**, then searching **Microsoft** and adding MSFT, keeps both assets selected. Entering $3,000 for AAPL and $1,000 for MSFT produces $4,000 total and 75%/25% weights.
+- The Professional Analysis interface retains both assets and their amounts when a real historical-data request encounters the provider's demo-key restriction. The friendly access message does not silently remove the unsupported stock or substitute a single-asset portfolio.
+- Navigation switches between independent professional and personal forms. The professional two-stock portfolio remains present after visiting the personal interface and returning.
+- In the personal interface, clicking **Generate My Report** for the entitled AAPL example retrieves real history and renders volatility, drawdown, cumulative return, scenario losses and four interactive Plotly charts directly on the page, before the report text. Successful analysis scrolls to the result area. Narrow and desktop layouts were visually checked.
+- Professional multi-asset callback tests return eight graphs, including PCA explained variance and coefficient plots whose asset labels include both AAPL and MSFT. Those calculation inputs are disclosed synthetic fixtures; real multi-stock/PCA evidence still requires the user's personal API key.
 - Report and summary values match: approximately **25.6% annualised volatility**, **−33.4% maximum drawdown**, **117.4% cumulative price return** for this AAPL sample. With $1,000 input capital, 5%/10%/20% scenarios show $50/$100/$200 losses and $950/$900/$800 remaining. A −10% custom shock shows $100 loss.
 - The report download completed; the downloaded Markdown was read and verified to contain the executed values.
 - Desktop and narrow layouts were inspected; chart labels, scenario units and percentage/currency table formats were visible. A temporary desktop test viewport was reset afterward.
