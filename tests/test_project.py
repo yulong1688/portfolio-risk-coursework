@@ -151,7 +151,7 @@ def test_report_matches_results_and_partial_pca(tmp_path):
     result=run_analysis(store,FakeClient(),[ASSET['asset_id']],[1000],'2024-01-01','2024-12-31')
     assert not result['pca']['available']
     assert f"{result['risk']['annual_volatility']:.1%}" in result['report']
-    assert '$200.00 loss' in result['report']
+    assert 'USD 200.00 loss' in result['report']
     assert 'forecast' in result['report']
 
 

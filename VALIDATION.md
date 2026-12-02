@@ -21,7 +21,7 @@ The two-asset fixture is synthetic and used solely for software and numerical te
 
 The notebook contains **54 cells, including 35 code cells**. All code cells were executed sequentially in a fresh local Python kernel, with real API data or disclosed cache reuse. Outputs include tables, SQL queries, financial charts, automatic interpretations, a generated report, numerical assertions and the Dashboard definition. The notebook executes its Dash inline launch and checks the running server over HTTP; saved frames require a live kernel to operate.
 
-The HTML export and chart images are inspected separately for presentation. A successful code run alone is not treated as a visual check. Final artifact inspection details are added after that check.
+The HTML export and all six saved chart images were inspected for presentation. An observed title/legend overlap was repaired and the charts regenerated. Currency in Markdown reports uses the explicit USD prefix to avoid accidental MathJax parsing. The static HTML preview replaces the inactive notebook iframe with a launch explanation; the original notebook retains the actually executed launch output. PCA charts were additionally rendered and visually inspected using the clearly labeled synthetic validation fixture, without claiming real-data PCA access. A successful code run alone was not treated as a visual check.
 
 ## Browser workflow
 

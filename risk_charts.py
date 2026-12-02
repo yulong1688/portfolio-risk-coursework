@@ -10,11 +10,11 @@ TEMPLATE = 'plotly_white'
 
 
 def style(figure, title, ytitle=None, percent=False):
-    figure.update_layout(template=TEMPLATE,title={'text':title,'font':{'size':18}},
+    figure.update_layout(template=TEMPLATE,title={'text':title,'font':{'size':18},'x':.04,'y':.98,'yanchor':'top'},
                          font={'family':'Arial, sans-serif','size':13,'color':'#263547'},
-                         colorway=COLORS,margin={'l':60,'r':25,'t':65,'b':55},height=370,
+                         colorway=COLORS,margin={'l':60,'r':25,'t':85,'b':55},height=390,
                          paper_bgcolor='white',plot_bgcolor='white',
-                         legend={'orientation':'h','y':1.08,'x':0})
+                         legend={'orientation':'h','y':1.01,'yanchor':'bottom','x':0})
     figure.update_yaxes(title=ytitle,gridcolor='#e9edf3',zerolinecolor='#c7d1de')
     if percent: figure.update_yaxes(tickformat='.0%')
     figure.update_xaxes(title=None,gridcolor='#eef2f7')
