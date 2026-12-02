@@ -25,7 +25,7 @@ def style(figure, title, ytitle=None, percent=False):
 def portfolio_figures(result):
     r,w = result['risk'],result['weights']
     cumulative=go.Figure(go.Scatter(x=r['wealth'].index,y=r['wealth']-1,mode='lines',name='Portfolio',line={'color':COLORS[0]}))
-    style(cumulative,'Historical cumulative price return','Cumulative return',True)
+    style(cumulative,'Historical cumulative return','Cumulative return',True)
     drawdown=go.Figure(go.Scatter(x=r['drawdown'].index,y=r['drawdown'],mode='lines',fill='tozeroy',name='Drawdown',line={'color':COLORS[1]}))
     style(drawdown,'Decline from the previous peak','Drawdown',True)
     weights=go.Figure(go.Bar(x=w.values,y=[x.split('|')[0] for x in w.index],orientation='h',text=[f'{v:.1%}' for v in w],textposition='auto',marker_color=COLORS[0]))

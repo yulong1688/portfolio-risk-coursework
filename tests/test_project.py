@@ -188,7 +188,7 @@ def test_multi_asset_full_service_and_all_plotly_views(tmp_path):
     assert result['pca']['available']
     assert len(analysis_figures(result))==8
     assert result['stress'].iloc[-1]['Loss (USD)']==pytest.approx(500)
-    assert 'average pairwise' in result['report']
+    assert 'co-movement score' in result['report']
     assert render_results(result,'professional') and render_results(result,'personal')
 
 

@@ -60,6 +60,9 @@ def validate_dates(start, end):
 class TwelveDataClient:
     """One provider, explicit price basis, bounded timeouts, no hidden fallback."""
     base_url = 'https://api.twelvedata.com'
+    provider = PROVIDER
+    basis = PRICE_BASIS
+    source_tag = 'TWELVE'
 
     def __init__(self, key=None, session=None, pause=8.0):
         self.key = key or api_key()
@@ -236,6 +239,9 @@ class PriceStore:
                 return series, {'source': 'SQLite cache', 'fetched_at': cached[0], 'response_sha256':cached[2], **json.loads(cached[1])}
         body = client.history(asset,start,end)
         series,audit = clean_history(body,start,end)
+        provider=getattr(client,'provider',PROVIDER)
+        basis=getattr(client,'basis',PRICE_BASIS)
+        audit.update(provider=provider,basis=basis,lineage=body.get('lineage',{}))
         stamp = utc_now()
         digest = hashlib.sha256(json.dumps(body,sort_keys=True).encode()).hexdigest()
         with self.connect() as conn:
@@ -243,7 +249,7 @@ class PriceStore:
             conn.execute('DELETE FROM fetches WHERE asset_id=?',(asset['asset_id'],))
             conn.execute('DELETE FROM prices WHERE asset_id=?',(asset['asset_id'],))
             conn.executemany('INSERT INTO prices VALUES (?,?,?,?,?)',
-                             [(asset['asset_id'],d.strftime('%Y-%m-%d'),float(v),PROVIDER,PRICE_BASIS) for d,v in series.items()])
+                             [(asset['asset_id'],d.strftime('%Y-%m-%d'),float(v),body.get('origins',{}).get(d.strftime('%Y-%m-%d'),provider),basis) for d,v in series.items()])
             conn.execute('INSERT INTO fetches VALUES (?,?,?,?,?,?)',(asset['asset_id'],start,end,stamp,digest,json.dumps(audit)))
         return series.rename(asset['asset_id']), {'source': 'REST API', 'fetched_at':stamp, 'response_sha256':digest, **audit}
 
@@ -357,33 +363,49 @@ def stress_tests(weights, total, custom=None):
 
 
 # %% Deterministic English risk report
-def risk_report(result):
+def risk_report(result, audience='personal'):
     r,t,w = result['risk'],result['time'],result['weights']
     correlation = r['correlation'].to_numpy()
     upper = correlation[np.triu_indices(len(w),k=1)]
     upper = upper[np.isfinite(upper)]
-    corr_text = f'The average pairwise daily-return correlation was {upper.mean():.2f}. Lower correlation can reduce shared movement, but it does not remove risk.' if len(upper) else 'Pairwise correlation is unavailable with fewer than two varying assets.'
+    basis=result.get('price_basis',PRICE_BASIS)
+    if audience=='professional':
+        p=result['pca']
+        pca_text=f"Retained {p['retained']}/{len(p['table'])}; target {p['threshold']:.0%}." if p['available'] else p['reason']
+        metrics=[('Cumulative return',r['cumulative_return']),('Annualised volatility',r['annual_volatility']),('Maximum drawdown',r['max_drawdown'])]
+        table='\n'.join(f'| {name} | {value:.2%} |' for name,value in metrics)
+        stress='\n'.join(f"| {name} | {row['Portfolio return']:.1%} | {row['Loss (USD)']:,.2f} | {row['Remaining value (USD)']:,.2f} |" for name,row in result['stress'].iterrows())
+        return (f"# Portfolio diagnostics\n\n{result['prices'].index[0].date()}–{result['prices'].index[-1].date()} · {len(w)} assets · {len(result['returns'])} observations · USD {result['total']:,.2f}\n\n"
+                f"| Metric | Value |\n|---|---:|\n{table}\n\nPCA: {pca_text}\n\nRolling window: {t['window']} sessions; EWMA decay: {t['decay']:.2f}.\n\n"
+                f"| Scenario | Return | Loss (USD) | Remaining (USD) |\n|---|---:|---:|---:|\n{stress}\n\n"
+                f"Basis: {basis}. Constant target weights; daily rebalancing; fees/taxes excluded. Stress scenarios are hypothetical.")
+    corr_text = (f"Their average co-movement score was {upper.mean():.2f}, on a scale from -1 (opposite movement) to +1 (movement together). "
+                 'Several holdings can still fall at the same time; different names alone do not guarantee protection.' if len(upper)
+                 else 'With one investment, all of your money depends on that holding. Add other investments to compare how their prices move together.')
     if t['previous'] is None:
-        change = 'There is not enough history to compare the latest 20 trading days with the preceding 126 trading days.'
+        change = 'There is not enough history to compare the past month with the previous six months.'
     else:
         direction = 'higher than' if t['recent']>t['previous'] else 'lower than' if t['recent']<t['previous'] else 'equal to'
-        change = f"Annualised volatility over the latest 20 trading days was {t['recent']:.1%}, {direction} {t['previous']:.1%} over the preceding 126 trading days. This is a historical comparison, not a statistically tested regime change."
+        change = f"Daily price swings over the last 20 trading days (about a month) measured {t['recent']/np.sqrt(TRADING_DAYS):.2%}, {direction} {t['previous']/np.sqrt(TRADING_DAYS):.2%} over the previous 126 trading days (about six months). This describes what happened in those periods; it does not establish what will happen next."
     losses = '; '.join(f"a {abs(row['Portfolio return']):.0%} market decline: USD {row['Loss (USD)']:,.2f} loss, USD {row['Remaining value (USD)']:,.2f} remaining" for _,row in result['stress'].iloc[:3].iterrows())
     top = w.idxmax().split('|')[0]
     asset_word = 'asset' if len(w)==1 else 'assets'
     return '\n\n'.join([
         f"# Your portfolio risk report\n\nAnalysis: {result['prices'].index[0].date()} to {result['prices'].index[-1].date()}, {len(result['returns'])} daily returns. Input capital: USD {result['total']:,.2f}.",
-        f"## 1. How risky has my portfolio been historically?\n\nAnnualised volatility was {r['annual_volatility']:.1%}. This describes the size of historical day-to-day fluctuations scaled to a year; it is not a maximum possible loss. The largest observed fall from a previous peak was {abs(r['max_drawdown']):.1%}. The cumulative price return was {r['cumulative_return']:.1%}.",
-        f"## 2. How diversified are my investments?\n\nYou selected {len(w)} {asset_word}. The largest allocation is {top} at {w.max():.1%}; the sum of squared weights is {(w**2).sum():.3f} (one means all capital is in one asset). {corr_text} Asset count alone does not establish sector or underlying ETF diversification.",
+        f"## 1. How much has my portfolio moved?\n\nDaily price swings measured {r['annual_volatility']/np.sqrt(TRADING_DAYS):.2%}. This measures how spread out the daily changes were; individual days could move much more. The same measure scaled to a year was {r['annual_volatility']:.1%}, not a promised return or a limit on losses. The largest fall from an earlier high was {abs(r['max_drawdown']):.1%}. Over the full period, the portfolio changed by {r['cumulative_return']:.1%}.",
+        f"## 2. Am I relying on just a few investments?\n\nYou selected {len(w)} {asset_word}. Your biggest holding is {top}: {w.max():.1%} of your money, or USD {w.max()*result['total']:,.2f} of the amount you entered. {corr_text} This check cannot tell whether different funds own the same companies.",
         '## 3. Has my portfolio risk increased recently?\n\n'+change,
         '## 4. How much could I lose under hypothetical declines?\n\n'+losses+'. These assume every asset falls by the stated percentage at the same time; they are scenarios, not forecasts.',
-        f"## Assumptions and limits\n\nConstant weights are restored daily in this historical illustration. Prices are {PRICE_BASIS}. Fees, taxes and rebalancing costs are excluded. Input capital is a scenario base, not a claim about actual historical holdings. Results use the effective common period above. This educational analysis provides no investment recommendations or future price predictions."
+        f"## What this example assumes\n\nWe replayed your chosen mix over the dates above, returning it to the same percentages each day. Prices use {basis}. Fees and taxes are not included. The money you entered is used to illustrate losses, not to reconstruct your actual account. These are educational explanations, not investment recommendations or forecasts."
     ])
 
 
 # %% Shared application service
 def run_analysis(store, client, identifiers, amounts, start, end, window=20, threshold=0.9, decay=0.94, custom=None, refresh=False):
     weights,total=allocations(identifiers,amounts)
+    tag=getattr(client,'source_tag',None)
+    if tag and any((not ident.endswith('|'+tag) if tag in ('PUBLIC','YFINANCE') else ident.endswith(('|PUBLIC','|YFINANCE'))) for ident in identifiers):
+        raise UserError('Please reselect your assets after changing the data source.')
     start,end=validate_dates(start,end)
     # Validate parameters before making any external requests.
     time_risk(pd.Series(dtype=float),window,decay)
@@ -397,6 +419,7 @@ def run_analysis(store, client, identifiers, amounts, start, end, window=20, thr
     prices,returns,alignment=align_prices(series)
     risk=portfolio_risk(prices,returns,weights)
     result={'weights':weights,'total':total,'prices':prices,'returns':returns,'risk':risk,
+            'provider':getattr(client,'provider',PROVIDER),'price_basis':getattr(client,'basis',PRICE_BASIS),
             'pca':pca_analysis(returns,threshold),'time':time_risk(risk['daily'],window,decay),
             'stress':stress,'audit':pd.DataFrame(audits),'alignment':alignment,'requested_period':(start,end)}
     result['report']=risk_report(result)

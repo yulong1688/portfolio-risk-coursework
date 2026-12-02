@@ -18,19 +18,17 @@ The supplied materials were inspected before implementation on 2 December 2026. 
 
 PCA, finance formulas and EWMA are project-specific extensions rather than claims that those methods appeared in the supplied introductory tutorials. No separate grading rubric, presentation duration, repository submission rule or hosting provider was supplied. The Unit 15 screenshot mentions final project presentations and deployment but does not specify a public hosting requirement. The delivered app runs locally and includes Colab launch instructions; it is not claimed to be a permanently hosted public service.
 
-## Provider choice
+## Data source decision
 
-Use Twelve Data only: symbol search and daily JSON time series meet the required workflow without a second provider. Prices explicitly use `adjust=splits`; dividends are excluded, so this is price-return analysis rather than total-return analysis. The cache preserves provider and basis and replaces asset history upon refresh to avoid mixing adjustment vintages.
+The user's revised requirement prioritizes freely accessible historical public data and keeps yfinance/API-key options. The default is the original `jacksoncrow/stock-market-dataset` on Kaggle, pinned to version 2, ending 1 April 2020 and labeled CC0. Its catalog and per-security CSVs support name/ticker search, stocks and ETFs, and reproducible multi-asset analysis without paid subscriptions or financial API credentials. No second public dataset is necessary. The app uses requests for JSON source metadata and selected CSV downloads, then pandas/NumPy and SQLite as taught.
 
-On the development date the public `demo` key returned AAPL history and US asset search results but rejected MSFT and SPY with HTTP 401. A user key and its actual plan entitlements are required to verify arbitrary multi-asset portfolios and ETF history. This restriction is not hidden by synthetic financial examples or an additional data provider.
+The user-named AlanWangyl repository contains a README and a yfinance downloader notebook, rather than the advertised CSV database. Its README points to the selected Kaggle original. The user-named Boris Marjanovic dataset is a valid CC0 alternative but ends in 2017 and is unnecessary for the selected 2015–2019 example. Details, exact URLs and actual download checks are recorded in `PUBLIC_DATA_SOURCES.md`.
 
-Provider references checked on 2 December 2026:
+Public data and optional yfinance use adjusted closes accounting for splits and cash dividends. Optional Twelve Data remains a requests/JSON source with `adjust=splits` (dividends excluded). The interface includes a password field to change that optional key for the running server; it does not save or return the key. Source-specific identifiers, per-price provider/basis columns, and a source-change reset prevent cache mixing. Optional live sources are explicit choices rather than silent fallbacks.
 
-- [Twelve Data symbol search](https://twelvedata.com/docs/discovery/symbol-search)
-- [Twelve Data time series](https://twelvedata.com/docs/market-data/time-series)
-- [Twelve Data pricing](https://twelvedata.com/pricing): Basic has a daily credit cap; actual plan limits and entitlements apply.
-- [Alpha Vantage documentation](https://www.alphavantage.co/documentation/) and [support](https://www.alphavantage.co/support/): considered but not integrated; daily adjusted history is a premium endpoint and standard free volume is limited.
-- [Dash in Jupyter](https://dash.plotly.com/dash-in-jupyter): use `app.run(jupyter_mode='inline')` or `'external'`. The Week 12 page 18 suggestion of `'tab'` in Colab conflicts with current official documentation; `'tab'` and `'jupyterlab'` are unsupported there.
+The personal interface uses plain English, daily price-swing measures and monetary scenarios. The professional interface uses annualised statistics, compact PCA/time-series diagnostics and a stress table; methodology and provenance are expandable. Both still call the same data/analysis functions. Scientific formulas and implementation explanations remain fully visible in the academic notebook.
+
+References checked on 2 December 2026 include the linked source cards, yfinance documentation, and [Dash in Jupyter](https://dash.plotly.com/dash-in-jupyter). Use `app.run(jupyter_mode='inline')` or `'external'`; the Week 12 page 18 suggestion of `'tab'` conflicts with current Dash documentation for Colab. A live Colab proxy session is not claimed as tested.
 
 ## Statistical design
 

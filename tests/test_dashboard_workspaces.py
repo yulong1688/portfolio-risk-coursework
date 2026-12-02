@@ -24,6 +24,11 @@ def dispatch(app, prefix, inputs, state=(), changed=None):
     output=app.callback_map[callback_id]['output']
     def serialize(item): return {'id':item.component_id,'property':item.component_property}
     outputs=[serialize(item) for item in output] if isinstance(output,list) else serialize(output)
+    inputs=list(inputs)
+    # Legacy numerical fixtures explicitly use the injected Twelve Data test client.
+    for item in app.callback_map[callback_id]['inputs']:
+        if item['id'].endswith('-source') and not any(i==item['id'] for i,_,_ in inputs):
+            inputs.append((item['id'],item['property'],'twelve'))
     response=app.server.test_client().post('/_dash-update-component',json={
         'output':callback_id,'outputs':outputs,'inputs':[{'id':i,'property':p,'value':v} for i,p,v in inputs],
         'state':[{'id':i,'property':p,'value':v} for i,p,v in state],
@@ -98,8 +103,8 @@ def test_multi_asset_results_include_visible_graphs_and_actual_pca(mode,graph_co
         assert pca['props']['figure']['data'][0]['y']==['AAPL','MSFT']
     else:
         children=result[mode+'-results']['children']
-        assert children[-1]['props']['className']=='report'
-        assert any(node.get('type')=='Graph' for node in walk(children[:-1]))
+        position=next(i for i,node in enumerate(children) if isinstance(node,dict) and node.get('props',{}).get('className')=='report')
+        assert any(node.get('type')=='Graph' for node in walk(children[:position]))
 
 
 def test_suggestion_ranking_and_duplicate_limit():

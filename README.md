@@ -11,9 +11,9 @@ US stocks and ETFs, daily split-adjusted prices, requests/JSON, pandas/NumPy cle
 ## Start with the notebook
 
 1. Upload `Portfolio_Risk_Analysis.ipynb` to Google Colab or open it in Jupyter.
-2. In Colab Secrets, add `TWELVE_DATA_API_KEY` and enable notebook access. Locally, set that environment variable. Never place a key in a saved cell or output.
+2. The default public dataset requires no key. Optionally configure `TWELVE_DATA_API_KEY` through Colab Secrets, an environment variable or the app's password field.
 3. Run all cells in order. The setup cell installs missing required libraries. The notebook displays the implementation, formulas, outputs, interpretations and the live Dash launch.
-4. With no personal key, the notebook explicitly runs the real AAPL demo; financial PCA is unavailable. With a personal key it defaults to AAPL/MSFT/SPY with $5,000/$3,000/$2,000 allocations, subject to actual plan entitlement.
+4. The notebook runs the real AAPL/MSFT/SPY portfolio with $5,000/$3,000/$2,000 allocations over 2015–2019. All four modules, including multi-asset PCA, use the free historical snapshot.
 
 `Portfolio_Risk_Analysis.html` is a saved reading preview with tables and static chart images. A saved HTML export cannot operate the live Dash application; that requires a running Python process or notebook kernel. Colab inline/external launch instructions are supplied, but a live Google Colab session was not tested here.
 
@@ -26,7 +26,13 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements-tested.txt
 ```
 
-Configure `TWELVE_DATA_API_KEY` in the operating system environment or use a hidden prompt in the current PowerShell session:
+Start with the free public dataset:
+
+```powershell
+.venv\Scripts\python.exe app.py
+```
+
+For optional Twelve Data access, configure `TWELVE_DATA_API_KEY` in the environment, or use **Optional API settings** in the interface. An example hidden prompt for the current PowerShell session is:
 
 ```powershell
 $riskApiSecret = Read-Host 'Twelve Data API key' -AsSecureString
@@ -36,8 +42,10 @@ $env:TWELVE_DATA_API_KEY = [System.Net.NetworkCredential]::new('', $riskApiSecre
 
 Open either interface:
 
-- **Personal Risk Report:** http://127.0.0.1:8050/personal — simplified inputs, inline risk charts and an automatic English report.
-- **Professional Analysis:** http://127.0.0.1:8050/professional — portfolio charts, multi-asset PCA, rolling/EWMA volatility and asset-level stress controls.
+- **Personal Risk Report:** http://127.0.0.1:8050/personal — everyday English, daily swing measures, plain chart labels and monetary loss examples.
+- **Professional Analysis:** http://127.0.0.1:8050/professional — concise metrics, multi-asset PCA, rolling/EWMA volatility, stress tables and collapsed methodology.
+
+The source menu defaults to **Public historical dataset**, version 2 of `jacksoncrow/stock-market-dataset`, ending 1 April 2020. It retrieves the asset catalog and selected CSVs automatically using requests and creates SQLite data without uploads. The default dates are 2015–2019. **Yahoo Finance (yfinance)** and **Twelve Data API** remain selectable alternatives; the source menu displays their price-definition/access differences. Source changes clear old selections and results so incompatible histories are not mixed. See `PUBLIC_DATA_SOURCES.md` for license, availability and candidate checks.
 
 Type a company name or ticker. Matching suggestions appear automatically after a short typing pause; click **+ Add**, then keep searching to add more stocks or ETFs, up to 12 assets. Each asset has its own editable investment amount. Total capital and percentage weights update automatically; remove assets using the selector's ×. PCA processes all selected varying assets together, requiring at least two.
 
@@ -49,7 +57,7 @@ SQLite creates `data/portfolio.sqlite` automatically when the app starts. No dat
 
 ## Methods
 
-Amounts define constant weights in a daily-rebalanced historical illustration. Volatility uses sample daily standard deviation × √252; maximum drawdown includes the initial wealth baseline. PCA standardizes asset returns and labels explained variance accurately. EWMA is zero-mean, initialized over 20 returns. The report compares the latest 20 returns with the preceding 126. Stress scenarios apply simultaneous shocks to user-entered capital. Split-adjusted prices exclude cash dividends, fees and taxes. See the notebook and `COURSE_ALIGNMENT.md` for formulas and assumptions.
+Amounts define constant weights in a daily-rebalanced historical illustration. Annualised volatility is sample daily standard deviation × √252; the personal display also expresses daily volatility directly. Maximum drawdown includes the initial wealth baseline. PCA standardizes asset returns; EWMA is zero-mean and initialized over 20 returns. Recent/prior comparison windows are 20 and 126 nonoverlapping sessions. Public/yfinance adjusted prices account for splits and cash dividends, while the optional Twelve Data series excludes dividends. Fees and taxes are excluded. Every result records its source and basis.
 
 ## Validation and presentation
 
@@ -61,8 +69,8 @@ Amounts define constant weights in a daily-rebalanced historical illustration. V
 
 The notebook includes an automatically generated example risk report and real financial outputs. The platform is for educational analysis, without investment recommendations or price predictions. It is not permanently hosted and has no authentication; the default local server is intended for an individual academic demonstration.
 
-## Current access
+## Data access
 
-Twelve Data's public demonstration key returned actual AAPL daily history. Arbitrary symbols require a personal key; the demo key rejected MSFT and SPY. No personal key is included.
+Default public data and real multi-asset PCA were tested without a financial API key. yfinance search and AAPL history were also tested. Twelve Data's public demonstration key only provides restricted symbols; a user's personal key/permissions remain user-specific.
 
-The multi-asset real-data/PCA demonstration and ETF historical entitlement remain pending a personal key. Do not interpret successful synthetic numerical tests as verification of these provider-dependent cases.
+No personal key is included. UI replacement keys exist only in the current server process; restart configuration can use environment variables or Colab Secrets. A live Google Colab proxy launch remains a separate unverified environment check.

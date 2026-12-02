@@ -12,3 +12,4 @@ comm>=0.2.2,<1
 kaleido>=1.0,<2
 pytest>=8,<10
 packaging>=23,<27
+yfinance>=0.2.54,<2

@@ -13,3 +13,4 @@ ipykernel==6.28.0
 kaleido==1.2.0
 pytest==7.4.0
 packaging==23.1
+yfinance==1.2.0
