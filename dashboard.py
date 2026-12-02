@@ -38,7 +38,7 @@ def graph_card(fig):
 def render_results(result, mode):
     figs=analysis_figures(result)
     r=result['risk']; start,end=result['prices'].index[[0,-1]]
-    common=[html.Div(f"Effective analysis: {start.date()} to {end.date()} · {len(result['returns']):,} daily returns · {PRICE_BASIS}",className='note'),
+    common=[html.Div(f"Last completed analysis: {start.date()} to {end.date()} · {len(result['returns']):,} daily returns · Twelve Data · {PRICE_BASIS}",className='note'),
             html.Div([metric('Annualised volatility',f"{r['annual_volatility']:.1%}"),metric('Maximum drawdown',f"{r['max_drawdown']:.1%}"),metric('Cumulative price return',f"{r['cumulative_return']:.1%}")],className='metrics')]
     if result['alignment']['excluded_dates']:
         common.append(html.Div(f"{result['alignment']['excluded_dates']} dates were excluded to retain the latest uninterrupted common history. No missing prices were filled.",className='note'))
@@ -50,6 +50,10 @@ def render_results(result, mode):
         html.Div(f"{p['retained']} component(s) reach the {p['threshold']:.0%} threshold. Components describe shared standardized-return movement; explained variance is not portfolio risk contribution. Signs are arbitrary.",className='note'),
         html.Div([graph_card(figs['pca_variance']),graph_card(figs['pca_coefficients'])],className='charts')]
     rolling_note=f"Rolling window: {result['time']['window']} trading days. EWMA is a zero-mean, next-session volatility estimate with a 20-return initialization and decay {result['time']['decay']:.2f}."
+    if result['time']['previous'] is not None:
+        rolling_note+=f" Latest 20-day volatility: {result['time']['recent']:.1%}; preceding 126-day volatility: {result['time']['previous']:.1%}. The periods do not overlap; this is a descriptive comparison."
+    else:
+        rolling_note+=' At least 146 returns are needed for the latest-20 versus preceding-126 comparison.'
     if result['time']['rolling'].dropna().empty:
         rolling_note+=' The selected rolling window exceeds available history; EWMA and other valid modules remain available.'
     return common+[
@@ -57,7 +61,7 @@ def render_results(result, mode):
         html.H3('Principal component analysis'),*pca_content,
         html.H3('Time series risk'),html.Div(rolling_note,className='note'),graph_card(figs['volatility']),
         html.H3('Stress testing'),html.Div('Market scenarios apply the same decline to every asset. Custom shocks use the asset-level percentages entered in the portfolio table. Losses are hypothetical; negative loss means a gain.',className='note'),graph_card(figs['stress']),
-        dash_table.DataTable(data=result['stress'].reset_index().round(4).to_dict('records'),columns=[{'name':x,'id':x} for x in result['stress'].reset_index().columns],style_table={'overflowX':'auto'},style_cell={'textAlign':'left','padding':'10px','fontFamily':'Arial','fontSize':13}),
+        dash_table.DataTable(data=result['stress'].reset_index().to_dict('records'),columns=[{'name':x,'id':x,**({'type':'numeric','format':{'specifier':'.1%' if x=='Portfolio return' else '$,.2f'}} if x!='Scenario' else {})} for x in result['stress'].reset_index().columns],style_table={'overflowX':'auto'},style_cell={'textAlign':'left','padding':'10px','fontFamily':'Arial','fontSize':13}),
         html.Details([html.Summary('Data provenance and assumptions'),html.P('Daily rebalancing; no cash dividends, fees or taxes. Cache freshness: 24 hours. Re-fetching replaces each asset history to avoid mixing split-adjustment vintages.'),
                       html.Pre(result['audit'].to_string(index=False),style={'whiteSpace':'pre-wrap','overflowWrap':'anywhere'})])]
 
@@ -80,7 +84,7 @@ def create_app(store=None, client=None):
                 html.Div(id='search-message',className='status',role='status'),
                 dcc.Dropdown(id='assets',multi=True,options=[],placeholder='Search, then select assets',searchable=True),
                 html.Div('Remove an asset using its × in the selector. Edit amounts and custom shocks below.',className='muted'),
-                dash_table.DataTable(id='holdings',data=[],columns=[{'name':'Asset','id':'symbol','editable':False},{'name':'Amount ($)','id':'amount','type':'numeric'},{'name':'Shock (%)','id':'shock','type':'numeric'}],editable=True,
+                dash_table.DataTable(id='holdings',data=[],columns=[{'name':'Asset','id':'symbol','editable':False},{'name':'Amount ($)','id':'amount','type':'numeric'},{'name':'Shock (%)','id':'shock','type':'numeric'}],hidden_columns=['shock'],editable=True,
                                      style_table={'overflowX':'auto'},style_cell={'textAlign':'left','padding':'9px','fontSize':13,'fontFamily':'Arial','minWidth':'75px'},style_header={'fontWeight':'bold','backgroundColor':'#f2f5fa'}),
                 html.Div(id='allocation-summary',className='note'),
                 html.Label('Historical analysis period'),
@@ -93,6 +97,7 @@ def create_app(store=None, client=None):
                 ],id='professional-parameters',className='params',style={'display':'none'}),
                 html.Label('Data refresh'),dcc.Checklist(id='refresh',options=[{'label':' Refresh cached prices from API','value':'yes'}],value=[]),
                 html.Button('Run Analysis',id='run',n_clicks=0,className='primary'),
+                html.Div('Click Run Analysis to apply changes to inputs or user mode.',className='muted',style={'marginTop':'10px'}),
                 html.Div(id='analysis-message',className='error',role='status'),
                 html.Button('Download risk report',id='download-button',className='download primary',disabled=True),dcc.Download(id='download'),
                 html.Div('An API key is read securely on the server. With the public demo key, asset access is restricted.',className='muted',style={'marginTop':'18px'})
@@ -135,9 +140,9 @@ def create_app(store=None, client=None):
         except UserError as exc:
             return str(exc)
 
-    @app.callback(Output('professional-parameters','style'),Input('mode','value'))
+    @app.callback(Output('professional-parameters','style'),Output('holdings','hidden_columns'),Input('mode','value'))
     def show_parameters(mode):
-        return {'display':'block' if mode=='professional' else 'none'}
+        return {'display':'block' if mode=='professional' else 'none'},([] if mode=='professional' else ['shock'])
 
     # %% Dashboard callbacks: analysis and report export
     @app.callback(Output('results','children'),Output('analysis-message','children'),Output('report-store','data'),Output('download-button','disabled'),

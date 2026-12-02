@@ -124,7 +124,8 @@ class TwelveDataClient:
 
     def history(self, asset, start, end):
         body = self.get('time_series', {'symbol': asset['symbol'], 'exchange': asset['exchange'],
-                                      'interval': '1day', 'start_date': start, 'end_date': end,
+                                      'interval': '1day', 'start_date': start,
+                                      'end_date': (pd.Timestamp(end)+pd.Timedelta(days=1)).strftime('%Y-%m-%d'),
                                       'outputsize': 5000, 'order': 'ASC', 'adjust': 'splits'})
         meta = body.get('meta', {})
         if meta.get('symbol') != asset['symbol'] or meta.get('currency') != 'USD':
@@ -369,10 +370,11 @@ def risk_report(result):
         change = f"Annualised volatility over the latest 20 trading days was {t['recent']:.1%}, {direction} {t['previous']:.1%} over the preceding 126 trading days. This is a historical comparison, not a statistically tested regime change."
     losses = '; '.join(f"a {abs(row['Portfolio return']):.0%} market decline: ${row['Loss (USD)']:,.2f} loss, ${row['Remaining value (USD)']:,.2f} remaining" for _,row in result['stress'].iloc[:3].iterrows())
     top = w.idxmax().split('|')[0]
+    asset_word = 'asset' if len(w)==1 else 'assets'
     return '\n\n'.join([
         f"# Your portfolio risk report\n\nAnalysis: {result['prices'].index[0].date()} to {result['prices'].index[-1].date()}, {len(result['returns'])} daily returns. Input capital: ${result['total']:,.2f}.",
         f"## 1. How risky has my portfolio been historically?\n\nAnnualised volatility was {r['annual_volatility']:.1%}. This describes the size of historical day-to-day fluctuations scaled to a year; it is not a maximum possible loss. The largest observed fall from a previous peak was {abs(r['max_drawdown']):.1%}. The cumulative price return was {r['cumulative_return']:.1%}.",
-        f"## 2. How diversified are my investments?\n\nYou selected {len(w)} assets. The largest allocation is {top} at {w.max():.1%}; the sum of squared weights is {(w**2).sum():.3f} (one means all capital is in one asset). {corr_text} Asset count alone does not establish sector or underlying ETF diversification.",
+        f"## 2. How diversified are my investments?\n\nYou selected {len(w)} {asset_word}. The largest allocation is {top} at {w.max():.1%}; the sum of squared weights is {(w**2).sum():.3f} (one means all capital is in one asset). {corr_text} Asset count alone does not establish sector or underlying ETF diversification.",
         '## 3. Has my portfolio risk increased recently?\n\n'+change,
         '## 4. How much could I lose under hypothetical declines?\n\n'+losses+'. These assume every asset falls by the stated percentage at the same time; they are scenarios, not forecasts.',
         f"## Assumptions and limits\n\nConstant weights are restored daily in this historical illustration. Prices are {PRICE_BASIS}. Fees, taxes and rebalancing costs are excluded. Input capital is a scenario base, not a claim about actual historical holdings. Results use the effective common period above. This educational analysis provides no investment recommendations or future price predictions."

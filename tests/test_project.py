@@ -170,3 +170,35 @@ def test_dash_layout_and_callback_result(tmp_path):
     result=run_analysis(store,FakeClient(),[ASSET['asset_id']],[1000],'2024-01-01','2024-12-31')
     assert render_results(result,'personal')
     assert render_results(result,'professional')
+
+
+def test_multi_asset_full_service_and_all_plotly_views(tmp_path):
+    from risk_charts import analysis_figures
+    from dashboard import render_results
+    other={**ASSET,'asset_id':'MSFT|XNGS','symbol':'MSFT','name':'Microsoft'}
+    store=PriceStore(tmp_path/'multi.sqlite'); store.save_assets([ASSET,other])
+    class MultiClient:
+        def history(self,asset,start,end):
+            prices,_=toy_prices()
+            series=prices.A if asset['symbol']=='AAPL' else prices.B
+            return {'values':[{'datetime':str(d.date()),'close':str(v)} for d,v in series.items()]}
+    result=run_analysis(store,MultiClient(),[ASSET['asset_id'],other['asset_id']],[3000,1000],
+                        '2024-01-01','2024-12-31',window=60,threshold=.95,decay=.97,
+                        custom={ASSET['asset_id']:-.2,other['asset_id']:.1})
+    assert result['pca']['available']
+    assert len(analysis_figures(result))==8
+    assert result['stress'].iloc[-1]['Loss (USD)']==pytest.approx(500)
+    assert 'average pairwise' in result['report']
+    assert render_results(result,'professional') and render_results(result,'personal')
+
+
+def test_provider_date_boundary_is_filtered_inclusively():
+    class CapturingClient(TwelveDataClient):
+        def get(self,endpoint,params):
+            self.params=params
+            return {'meta':{'symbol':'AAPL','currency':'USD','mic_code':'XNGS'},'values':[{'datetime':'2024-01-01','close':'100'}]}
+    client=CapturingClient(pause=0)
+    client.history(ASSET,'2024-01-01','2024-12-31')
+    assert client.params['end_date']=='2025-01-01'
+    prices,_=clean_history({'values':[{'datetime':'2024-12-31','close':'100'},{'datetime':'2025-01-01','close':'101'}]},'2024-01-01','2024-12-31')
+    assert list(prices.index)==[pd.Timestamp('2024-12-31')]
