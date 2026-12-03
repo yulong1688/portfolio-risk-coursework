@@ -1,50 +1,40 @@
 # Validation record
 
-Development and final verification: 2–3 December 2026. Observed local results are distinguished from live-Colab and personal-key checks.
+Local verification completed on 3 December 2026. Results below describe actual checks, with environment limits stated separately.
 
 ## Automated checks
 
-`python -m pytest -q`: **58 passed**. Tests cover allocations, weighted compounding, covariance/volatility identity, initial-loss drawdown, standardized PCA invariance/orthonormality, rolling sample variance, independent EWMA recursion without future observations, cleaning/conflicts, common-date alignment, SQLite initialization/reuse/refresh, API errors, source namespaces and report consistency.
+`python -m pytest -q`: **59 passed**. Tests cover portfolio weights and compounding, initial-loss drawdown, covariance/volatility identity, PCA scaling and orthonormality, rolling/EWMA calculations, missing-date alignment, SQLite initialization/cache/refresh, separate source namespaces, reports and callbacks.
 
-Callback checks cover suggestions, multiple additions/removal, retained amounts, graph counts, professional text, per-asset years/date bounds, all four source modes, conditional key visibility, secret clearing/non-persistence, personal-to-professional input transfer and atomic selection/options updates. The Week 13 clickData callback is checked for empty/malformed values, current-snapshot weights, stale identifiers and separation of live IDs from saved views. History checks verify no insertion merely from analysis/preparation, explicit saving, repeat-click protection, snapshot durability, reopening without market requests, and the shared HTML export for both audiences in current and saved reports.
+Public API checks cover HTTP failures, timeouts, invalid JSON and rejection of private metadata. Nested JSON version records are typed, cleaned, deduplicated, persisted and queried with SQL. A Mix regression verifies that supplemental metadata does not block Yahoo-only results during a public-source outage.
 
-Synthetic fixtures are used only for numerical/software tests, separately from real financial examples. The tested Dash version warns that its current built-in DataTable is deprecated for a future major release; the component works within the bounded dependency range.
+Workspace checks cover suggestions, multiple assets, retained amounts, source changes, dates/coverage, personal-to-professional transfer, four/eight charts, empty selections and allocation clickData. History checks verify explicit saving, repeat-click protection, durable snapshots, reopening without market requests, comparison and shared HTML downloads. No key fields or keyed providers remain.
 
-## Real sources and database
+Test fixtures are synthetic software inputs and are not presented as market observations. The bounded Dash version warns that built-in DataTable is deprecated for a future release; the tested component still works.
 
-- Anonymous requests downloaded Kaggle JSON metadata, its catalog and AAPL/MSFT/SPY CSVs without a financial API key. Version 2 is pinned; metadata labels CC0 and identifies Yahoo Finance upstream. Public history ends on **1 April 2020** and the selected adjusted-close basis includes splits and cash dividends.
-- Actual raw availability: AAPL starts **12 December 1980**, MSFT **13 March 1986**, SPY **29 January 1993**. Checked samples had no duplicate/invalid dates, missing adjusted closes or nonpositive adjusted closes.
-- The 2015–2019 common sample has **1,258 prices per asset, 3,774 SQL price rows and 1,257 daily returns**, effective **2 January 2015–31 December 2019**. Real PCA retains **2 of 3** components at the 90% target, capturing approximately **92.5%** of standardized variance.
-- A fresh notebook execution began with **0 SQLite price rows** and created/populated tables automatically. The final saved rerun reports **3,774 existing price rows** and uses their valid cache. Selected CSV disk caches from a prior successful anonymous retrieval may also be reused. The explicit repeat price load adds **0 API calls** and reproduces the first series.
-- The notebook's USD 5,000/3,000/2,000 AAPL/MSFT/SPY example has approximately **19.57% annualised volatility, −27.87% maximum drawdown and 192.66% cumulative return**. All four modules use these real observations.
-- Optional yfinance search and **252 AAPL price dates in 2024** were retrieved. Real AAPL/MSFT/SPY Mix for 2015–2024 yields **2,515 common returns**, two retained PCA components and 252 overlap observations per source pair. Adjustment-scale factors are approximately 4.1492/1.0590/1.0934. Supplemental observations retain their per-date origins. Tested availability ends on 1 December 2026.
-- Twelve Data demo access retrieved AAPL but returned HTTP 401 for MSFT/SPY. A personal key was not provided or validated. A placeholder key tested safe UI replacement only. The default real multi-asset workflow does not need Twelve Data.
+## Public data and SQL
 
-## Notebook and artifacts
+- A fresh anonymous Kaggle REST metadata request returned **HTTP 200**, public access, **CC0: Public Domain**, current version **2** and **two nested version records**. No Authorization or Cookie header was sent.
+- Previously retrieved public catalog and selected AAPL/MSFT/SPY CSVs are reused from disk. The source ends on **1 April 2020**; start dates differ by security. Adj Close includes splits and cash dividends.
+- The real 2015–2019 sample contains **1,258 price dates per asset, 3,774 SQL price rows and 1,257 daily returns**, effective **2 January 2015–31 December 2019**. No prices are imputed.
+- The notebook's USD 5,000/3,000/2,000 allocation produces approximately **19.57% annualised volatility, -27.87% maximum drawdown and 192.66% cumulative return**. PCA retains **2/3 components**, capturing approximately **92.5%** of standardized variance.
+- A reviewed `examples/Portfolio_Risk_Demo.db` includes three public assets, 3,774 prices, fetch audits and two metadata-version rows. It contains no personal report-history table. SQLite integrity and foreign-key checks pass.
+- Optional yfinance search/AAPL history and real AAPL/MSFT/SPY Mix were tested during development. Yahoo availability and revisions remain external; these sources are retained as explicit choices.
 
-The notebook contains **63 cells, including 44 code cells**, executed sequentially in a fresh local kernel without error. Financial methods, data-source adapters, SQL, history, export and Dash callbacks are visible in the notebook. It displays real source/audit tables, SQL verification, eight static charts, interpretations, both written reports and numerical assertions. Preparing the example history snapshot is checked not to insert a saved record.
+## Notebook and browser
 
-Local inline Dash launch executes and the notebook verifies **HTTP 200** from the running server. The saved notebook HTML is a reading preview, with an inactive iframe replaced by launch guidance. Both report examples now use the same HTML format: personal text followed by four charts and professional text followed by eight charts, with Plotly embedded for offline use. Canonical code/source consistency is checked during artifact inspection. A repeated-browser startup timeout during static PNG export was addressed by reusing one Kaleido Chrome instance with a per-image render limit.
+The notebook executes **64 cells, including 44 code cells**, with no error outputs. It includes eight static PNG charts and matching interactive figures, full source implementation, SQL tables, interpretation and a local inline Dash launch with HTTP 200. Canonical code consistency is checked against the supporting modules.
 
-Charts were visually inspected during development and title/legend overlap corrected. Reports use USD labels to avoid accidental math parsing. Real browser rendering is checked separately from successful Python execution.
+Current personal and professional exports use self-contained HTML with written analysis followed by four and eight charts respectively. Saved-history downloads use the same format. Plotly is embedded for offline report viewing.
 
-## Observed browser workflows
+The public-only interface was exercised with actual AAPL/MSFT/SPY searches and additions. Per-asset years and source attribution appear, personal inputs transfer to professional analysis, and the professional result displays all eight charts. The equal-weight UI example has **18.03% annualised volatility, -24.87% drawdown and 174.99% cumulative return**, distinct from the notebook's weights.
 
-- Separate `/personal`, `/professional` and `/history` routes run locally on port 8050. Real search suggestions, successive additions, editable amounts and inline charts were exercised.
-- Equal AAPL/MSFT/SPY allocations over 2015–2019 show **18.03% annualised volatility, −24.87% drawdown and 174.99% cumulative return**, distinct from the notebook's 50%/30%/20% allocation. Professional text appears before all **eight** graphs and includes risk, concentration, PCA, volatility dynamics and stress. Personal results use everyday wording, daily swing measures and four graphs.
-- A successful analysis initially leaves history empty. Explicit Save analysis clicks saved an equal-weight portfolio and a second run with a higher Apple weight. Opening the first preserved its original USD 3,000 capital, 33.3% weights, both reports and eight professional charts.
-- Comparing the two snapshots rendered their original cumulative-return curves and capital/return/volatility/drawdown table, identifying matching source/date ranges. Different-source/period warnings are additionally tested through callbacks.
-- Selecting Twelve Data revealed its password input; selecting Mix hid it. The menu exposed all Single/Mix options, published source links and per-asset years. No personal secret was entered in the browser.
-- Personal AAPL/MSFT inputs of USD 3,000/1,000, dates 2016–2019 and a portfolio name transferred without reselection. A dropdown timing issue was observed, fixed and retested. Setting the professional rolling window to **30**, visiting the unchanged personal form and returning preserved that setting. Running produced **1,005 real returns** and all eight professional graphs.
-- Actual Download report with charts completed, producing a roughly **5 MB** self-contained HTML file with the full written report followed by eight charts. Downloading does not require saving to history.
-- After unifying formats, actual browser downloads of a current personal report, a current professional report and a previously saved personal report all produced HTML. File inspection verified four, eight and four original charts respectively, after the written report.
-- Clicking AAPL's allocation bar in a real equal-weight AAPL/MSFT analysis displayed **AAPL · Allocation: 50.0% · Input amount: USD 1,000.00**. The callback used the current snapshot and made no new financial-data request.
-- Desktop/narrow personal layouts were checked during development; viewport overrides were reset. Professional text and history comparison were checked on desktop.
+A chart sizing issue affecting the allocation/correlation row was corrected with explicit graph heights. All eight professional charts were observed at **390 pixels** in the browser. Clicking AAPL displayed **33.3% allocation and USD 1,000.00** from the active snapshot. The README includes screenshots of the working interfaces.
 
-## Remaining environment checks and limits
+## Limits and deferred work
 
-1. Local notebook execution and inline launch passed; a live **Google Colab proxy/session was not tested**. Inline/external launch guidance is supplied. Local `python app.py` is tested.
-2. Personal Twelve Data entitlement remains unverified; real public multi-asset analysis is complete independently of that optional source.
-3. History is saved only explicitly to local SQLite. Unsaved results disappear on reload; Colab runtime deletion removes temporary files unless downloaded or stored persistently. There is no account synchronization/authentication.
-4. The user authorized public GitHub sharing on 3 December 2026. GitHub is public source/notebook storage, not permanent application hosting. The local server/notebook kernel must run for the interface to operate. Before publication, reachable Git history was checked for credential patterns and tracked local-data files; none were found.
-5. Public data have a historical cutoff and survivorship bias. Yahoo availability/revisions are external. Daily rebalancing excludes fees/taxes; missing dates can shorten the sample; no exchange calendar detects market-wide missing sessions. PCA is in sample; EWMA and stress are descriptive. Twelve Data excludes dividends; public/yfinance adjusted prices include them.
+- The actual managed Google Colab runtime/proxy and classroom network remain unverified. Local notebook execution does not establish those results.
+- Dash requires a running Python process. Public GitHub shares the source and saved notebook outputs; it is not permanent live hosting.
+- Runtime databases and personal saved reports remain local and ignored by Git. Only the reviewed public example is distributed.
+- Historical coverage, survivorship bias, daily rebalancing without costs, sample instability, missing exchange-calendar checks and hypothetical stress assumptions remain documented limitations.
+- Poster author details, poster PDF and team reflection are deferred. They are separate from this project implementation pass.

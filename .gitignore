@@ -12,3 +12,6 @@ data/
 *.log
 validation/browser/
 
+
+# Reviewed public sample; personal runtime databases stay ignored.
+!examples/Portfolio_Risk_Demo.db

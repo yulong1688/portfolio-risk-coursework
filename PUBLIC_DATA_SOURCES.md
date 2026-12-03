@@ -16,7 +16,7 @@ Reviewed on 2 December 2026 for reproducible US stock/ETF portfolio risk analysi
 
 The actual sample checks found no duplicate dates, invalid dates, missing adjusted closes or nonpositive adjusted closes for AAPL, MSFT and SPY. Their 2015–2019 shared sample has **1,258 price dates and 1,257 daily returns**. Three-asset portfolio risk, PCA, rolling/EWMA volatility and stress functions executed on those real observations.
 
-## User-suggested candidates
+## Other datasets reviewed
 
 | Candidate | Verification | Selection decision |
 |---|---|---|
@@ -27,16 +27,22 @@ The actual sample checks found no duplicate dates, invalid dates, missing adjust
 ## Optional sources retained
 
 - **yfinance:** a user-selectable alternative for Yahoo Finance daily adjusted closes and search, with no API key. Real AAPL search and 252 daily prices for 2024 were retrieved in validation. This does not guarantee uninterrupted future availability or every symbol's coverage. Its cache namespace is separate from the public snapshot. [Documentation](https://ranaroussi.github.io/yfinance/).
-- **Twelve Data:** a user-selectable requests/JSON source. Keys may be configured through environment/Colab Secrets or the password field in the local application. A UI replacement is held in server memory only; the field is cleared and no secret enters SQLite, local storage, reports or Git. Applying a key does not claim its entitlement has been verified; the next request verifies access. The selected API endpoint uses split-adjusted closes excluding cash dividends. [Documentation](https://twelvedata.com/docs/market-data/time-series).
 
 ## Source separation and methodological limits
 
-Public identifiers end with `|PUBLIC`, yfinance with `|YFINANCE`, and explicit Mix with `|MIX`; Twelve Data retains its exchange listing identifier. SQLite stores the provider and price definition for each price row, and fetch audit records preserve dataset version and origin. Changing the source clears selected assets and results, resets the appropriate date range, and prevents an old cache from being interpreted as a different price definition. The UI shows the actual first/last dates for each selected asset and restricts the selectable dates to their shared bounds.
+Public identifiers end with `|PUBLIC`, yfinance with `|YFINANCE`, and explicit Mix with `|MIX`. SQLite stores the provider and price definition for each price row, and fetch audit records preserve dataset version and origin. Changing the source clears selected assets and results, resets the appropriate date range, and prevents an old cache from being interpreted as a different price definition. The UI shows the actual first/last dates for each selected asset and restricts the selectable dates to their shared bounds.
 
 **Mix: public first + yfinance supplement** retains public observations and fetches only selected assets' Yahoo histories when the requested dates extend beyond the public range or the asset is unavailable there. Two adjustment vintages must have at least 20 common dates (up to the latest 252). Their median price ratio supplies a constant scaling factor; maximum relative ratio discrepancy above 0.5% rejects mixing. Only absent dates are filled after scaling. If only one source supplies the asset, it is used with explicit origin attribution. The audit records the overlap, scale, source list and number of supplemental dates; individual SQL price rows retain their actual origin. The scale is a historical adjustment normalization, not a market-price forecast.
 
-Real AAPL/MSFT/SPY Mix retrieval for 2015–2024 produced 2,515 common daily returns and two retained PCA components. Their availability check ended on 1 December 2026, the most recent completed day during testing. These live-source dates may change, while the pinned public snapshot remains fixed. Yahoo service availability and upstream data revisions are outside the project. Twelve Data's different dividend convention is never blended into Mix.
+Real AAPL/MSFT/SPY Mix retrieval for 2015–2024 produced 2,515 common daily returns and two retained PCA components. Their availability check ended on 1 December 2026, the most recent completed day during testing. These live-source dates may change, while the pinned public snapshot remains fixed. Yahoo service availability and upstream data revisions are outside the project.
 
 A second public price dataset is unnecessary in the current implementation. The optional Mix supplement uses yfinance, whose Yahoo terms and service availability differ from the CC0-labeled archived dataset. The public-only default remains reproducible without this live supplement. No unavailable financial observation is filled with an invented price.
 
 The fixed universe has survivorship bias and incomplete coverage of delisted/newer securities. An unavailable asset displays “Sorry, we couldn't find that asset.” These limitations are suitable for a clearly identified historical academic demonstration, not a claim of complete contemporary market coverage.
+
+
+## Public-only policy (3 December 2026)
+
+The platform provides the public Kaggle snapshot, yfinance and explicit Mix. No provider requires an API key. Existing saved snapshots keep their original provider labels.
+
+The real nested metadata `versions` records become typed/deduplicated pandas rows, enter SQLite and are queried explicitly in the notebook. Historical price observations arrive as CSV. yfinance requires no key but is not labeled CC0 or guaranteed unlimited access; the CC0 label belongs to the archived Kaggle dataset. The separate direct Yahoo requests assessment was not integrated as another provider.
