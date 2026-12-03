@@ -1,6 +1,6 @@
 # Public source selection and provenance
 
-Reviewed on 2 December 2026 for reproducible US stock/ETF portfolio risk analysis. The default uses **one** stable public dataset, with Python requests for both JSON metadata and selected historical CSVs. Optional live sources are separate choices; no hidden blending or synthetic financial fallback is used.
+Reviewed on 2 December 2026 for reproducible US stock/ETF portfolio risk analysis. The default uses **one** stable public dataset, with Python requests for both JSON metadata and selected historical CSVs. Optional live sources and explicit Mix mode are user choices; no synthetic financial fallback is used.
 
 ## Selected: Stock Market Dataset, version 2
 
@@ -31,8 +31,12 @@ The actual sample checks found no duplicate dates, invalid dates, missing adjust
 
 ## Source separation and methodological limits
 
-Public identifiers end with `|PUBLIC`, yfinance identifiers with `|YFINANCE`; Twelve Data retains its exchange listing identifier. SQLite stores the provider and price definition for each price row, and fetch audit records preserve dataset version and origin. Changing the source clears selected assets and results, resets the appropriate date range, and prevents an old cache from being interpreted as a different price definition.
+Public identifiers end with `|PUBLIC`, yfinance with `|YFINANCE`, and explicit Mix with `|MIX`; Twelve Data retains its exchange listing identifier. SQLite stores the provider and price definition for each price row, and fetch audit records preserve dataset version and origin. Changing the source clears selected assets and results, resets the appropriate date range, and prevents an old cache from being interpreted as a different price definition. The UI shows the actual first/last dates for each selected asset and restricts the selectable dates to their shared bounds.
 
-A second public price source is deliberately unnecessary in the current implementation. If one is added for a genuinely unavailable asset, match instrument identity, currency, adjusted-price convention and common-date returns before filling missing dates. Do not splice different adjustment vintages without reconciliation, and never fill unavailable financial data with invented prices.
+**Mix: public first + yfinance supplement** retains public observations and fetches only selected assets' Yahoo histories when the requested dates extend beyond the public range or the asset is unavailable there. Two adjustment vintages must have at least 20 common dates (up to the latest 252). Their median price ratio supplies a constant scaling factor; maximum relative ratio discrepancy above 0.5% rejects mixing. Only absent dates are filled after scaling. If only one source supplies the asset, it is used with explicit origin attribution. The audit records the overlap, scale, source list and number of supplemental dates; individual SQL price rows retain their actual origin. The scale is a historical adjustment normalization, not a market-price forecast.
+
+Real AAPL/MSFT/SPY Mix retrieval for 2015–2024 produced 2,515 common daily returns and two retained PCA components. Their availability check ended on 1 December 2026, the most recent completed day during testing. These live-source dates may change, while the pinned public snapshot remains fixed. Yahoo service availability and upstream data revisions are outside the project. Twelve Data's different dividend convention is never blended into Mix.
+
+A second public price dataset is unnecessary in the current implementation. The optional Mix supplement uses yfinance, whose Yahoo terms and service availability differ from the CC0-labeled archived dataset. The public-only default remains reproducible without this live supplement. No unavailable financial observation is filled with an invented price.
 
 The fixed universe has survivorship bias and incomplete coverage of delisted/newer securities. An unavailable asset displays “Sorry, we couldn't find that asset.” These limitations are suitable for a clearly identified historical academic demonstration, not a claim of complete contemporary market coverage.

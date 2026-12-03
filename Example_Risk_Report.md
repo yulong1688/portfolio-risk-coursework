@@ -1,23 +1,23 @@
 # Your portfolio risk report
 
-Analysis: 2023-01-03 to 2025-12-31, 751 daily returns. Input capital: USD 10,000.00.
+Analysis: 2015-01-02 to 2019-12-31, 1257 daily returns. Input capital: USD 10,000.00.
 
-## 1. How risky has my portfolio been historically?
+## 1. How much has my portfolio moved?
 
-Annualised volatility was 25.6%. This describes the size of historical day-to-day fluctuations scaled to a year; it is not a maximum possible loss. The largest observed fall from a previous peak was 33.4%. The cumulative price return was 117.4%.
+Daily price swings measured 1.23%. This measures how spread out the daily changes were; individual days could move much more. The same measure scaled to a year was 19.6%, not a promised return or a limit on losses. The largest fall from an earlier high was 27.9%. Over the full period, the portfolio changed by 192.7%.
 
-## 2. How diversified are my investments?
+## 2. Am I relying on just a few investments?
 
-You selected 1 asset. The largest allocation is AAPL at 100.0%; the sum of squared weights is 1.000 (one means all capital is in one asset). Pairwise correlation is unavailable with fewer than two varying assets. Asset count alone does not establish sector or underlying ETF diversification.
+You selected 3 assets. Your biggest holding is AAPL: 50.0% of your money, or USD 5,000.00 of the amount you entered. Their average co-movement score was 0.67, on a scale from -1 (opposite movement) to +1 (movement together). Several holdings can still fall at the same time; different names alone do not guarantee protection. This check cannot tell whether different funds own the same companies.
 
 ## 3. Has my portfolio risk increased recently?
 
-Annualised volatility over the latest 20 trading days was 9.7%, lower than 22.1% over the preceding 126 trading days. This is a historical comparison, not a statistically tested regime change.
+Daily price swings over the last 20 trading days (about a month) measured 0.66%, lower than 1.13% over the previous 126 trading days (about six months). This describes what happened in those periods; it does not establish what will happen next.
 
 ## 4. How much could I lose under hypothetical declines?
 
 a 5% market decline: USD 500.00 loss, USD 9,500.00 remaining; a 10% market decline: USD 1,000.00 loss, USD 9,000.00 remaining; a 20% market decline: USD 2,000.00 loss, USD 8,000.00 remaining. These assume every asset falls by the stated percentage at the same time; they are scenarios, not forecasts.
 
-## Assumptions and limits
+## What this example assumes
 
-Constant weights are restored daily in this historical illustration. Prices are split-adjusted close; cash dividends excluded. Fees, taxes and rebalancing costs are excluded. Input capital is a scenario base, not a claim about actual historical holdings. Results use the effective common period above. This educational analysis provides no investment recommendations or future price predictions.
+We replayed your chosen mix over the dates above, returning it to the same percentages each day. Prices use adjusted close (splits and cash dividends). Fees and taxes are not included. The money you entered is used to illustrate losses, not to reconstruct your actual account. These are educational explanations, not investment recommendations or forecasts.

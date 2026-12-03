@@ -6,7 +6,7 @@ import pytest
 from test_project import ASSET, FakeClient, toy_prices
 from test_dashboard_workspaces import dispatch, walk, WorkspaceClient
 from risk_core import PriceStore, UserError, run_analysis, risk_report, portfolio_risk, pca_analysis, time_risk, stress_tests
-from data_sources import PublicDatasetClient, ADJUSTED_BASIS
+from data_sources import PublicDatasetClient, ADJUSTED_BASIS, align_adjustment_vintages, MixDataClient
 from dashboard import create_app, render_results
 
 
@@ -60,13 +60,49 @@ def test_key_update_never_returns_the_secret_or_persists_it(tmp_path):
 
 def test_public_is_default_and_exposes_historical_cutoff(tmp_path):
     app=create_app(PriceStore(tmp_path/'x.sqlite'),WorkspaceClient())
-    result=dispatch(app,'..personal-source-note.children',[('personal-source','value','public')])
+    result=dispatch(app,'..personal-source-note.children',[('personal-source','value','public'),('personal-assets','value',[])],
+                    [('personal-dates','start_date',None),('personal-dates','end_date',None)])
     assert result['personal-dates']['max_date_allowed']=='2020-04-01'
-    assert '2020' in result['personal-source-note']['children']
+    assert '2020' in json.dumps(result['personal-source-note']['children'])
     layout=app.server.test_client().get('/_dash-layout').json
     source=next(node for node in walk(layout) if node.get('props',{}).get('id')=='personal-source')
     assert source['props']['value']=='public'
-    assert {option['value'] for option in source['props']['options']}=={'public','yfinance','twelve'}
+    assert {option['value'] for option in source['props']['options']}=={'public','yfinance','twelve','mix'}
+
+
+def test_key_field_only_appears_for_twelve_in_active_workspace(tmp_path):
+    app=create_app(PriceStore(tmp_path/'x.sqlite'),WorkspaceClient())
+    for personal,professional,path,expected in [('public','public','/personal','none'),
+            ('twelve','public','/personal','block'),('twelve','public','/professional','none'),
+            ('mix','twelve','/professional','block'),('public','twelve','/history','none'),
+            ('yfinance','public','/personal','none')]:
+        result=dispatch(app,'api-key-settings.style',[('personal-source','value',personal),('professional-source','value',professional),('page-url','pathname',path)])
+        assert result['api-key-settings']['style']['display']==expected
+
+
+def test_mix_reconciles_adjustment_scale_and_only_fills_missing_dates():
+    index=pd.bdate_range('2019-01-01',periods=70)
+    secondary=pd.Series(np.arange(70)+100.,index=index)
+    primary=secondary.iloc[:45]*3
+    combined,audit=align_adjustment_vintages(primary,secondary)
+    pd.testing.assert_series_equal(combined,secondary*3)
+    assert audit['filled']==25 and audit['scale']==3 and audit['overlap']==45
+    changed=secondary.copy();changed.iloc[20]*=1.1
+    with pytest.raises(UserError,match='disagree'): align_adjustment_vintages(primary,changed)
+    with pytest.raises(UserError,match='overlap'): align_adjustment_vintages(primary.iloc[:10],secondary)
+
+
+def test_selected_assets_expose_their_own_years_and_shared_bounds(tmp_path):
+    store=PriceStore(tmp_path/'x.sqlite');store.save_assets([ASSET])
+    client=WorkspaceClient()
+    client.coverage=lambda asset:(pd.Timestamp('2010-06-01'),pd.Timestamp('2024-12-31'))
+    app=create_app(store,client)
+    result=dispatch(app,'..professional-source-note.children',[('professional-source','value','twelve'),('professional-assets','value',[ASSET['asset_id']])],
+        [('professional-dates','start_date','2000-01-01'),('professional-dates','end_date','2025-12-31')],changed='professional-assets.value')
+    assert result['professional-dates']['min_date_allowed']=='2010-06-01'
+    assert result['professional-dates']['max_date_allowed']=='2024-12-31'
+    assert result['professional-dates']['start_date']=='2010-06-01'
+    assert 'AAPL: 2010' in json.dumps(result['professional-source-note']['children'])
 
 
 def test_cross_source_cache_cannot_be_reused_as_another_price_definition(tmp_path):

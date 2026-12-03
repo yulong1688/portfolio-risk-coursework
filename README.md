@@ -6,7 +6,7 @@ This repository is private. Credentials, API caches and local databases are excl
 
 ## Scope
 
-US stocks and ETFs, daily split-adjusted prices, requests/JSON, pandas/NumPy cleaning, SQLite caching, portfolio risk, standardized PCA, rolling/EWMA volatility, hypothetical stress tests, and two independent Dash interfaces backed by the same data and statistical functions.
+US stocks and ETFs, daily adjusted prices, requests/JSON, pandas/NumPy cleaning, SQLite caching, portfolio risk, standardized PCA, rolling/EWMA volatility, hypothetical stress tests, two audience-specific Dash interfaces, manual report history and portfolio comparison.
 
 ## Start with the notebook
 
@@ -32,7 +32,7 @@ Start with the free public dataset:
 .venv\Scripts\python.exe app.py
 ```
 
-For optional Twelve Data access, configure `TWELVE_DATA_API_KEY` in the environment, or use **Optional API settings** in the interface. An example hidden prompt for the current PowerShell session is:
+For optional Twelve Data access, select **Single: Twelve Data API** in the interface. Its password field then appears; other source selections hide it. Alternatively configure `TWELVE_DATA_API_KEY` in the environment. An example hidden prompt for the current PowerShell session is:
 
 ```powershell
 $riskApiSecret = Read-Host 'Twelve Data API key' -AsSecureString
@@ -43,13 +43,20 @@ $env:TWELVE_DATA_API_KEY = [System.Net.NetworkCredential]::new('', $riskApiSecre
 Open either interface:
 
 - **Personal Risk Report:** http://127.0.0.1:8050/personal — everyday English, daily swing measures, plain chart labels and monetary loss examples.
-- **Professional Analysis:** http://127.0.0.1:8050/professional — concise metrics, multi-asset PCA, rolling/EWMA volatility, stress tables and collapsed methodology.
+- **Professional Analysis:** http://127.0.0.1:8050/professional — concise written analysis, then all eight available charts, multi-asset PCA, rolling/EWMA volatility and stress tables.
+- **Saved reports & comparison:** http://127.0.0.1:8050/history — reopen manually saved snapshots and compare two to six portfolios.
 
-The source menu defaults to **Public historical dataset**, version 2 of `jacksoncrow/stock-market-dataset`, ending 1 April 2020. It retrieves the asset catalog and selected CSVs automatically using requests and creates SQLite data without uploads. The default dates are 2015–2019. **Yahoo Finance (yfinance)** and **Twelve Data API** remain selectable alternatives; the source menu displays their price-definition/access differences. Source changes clear old selections and results so incompatible histories are not mixed. See `PUBLIC_DATA_SOURCES.md` for license, availability and candidate checks.
+The source menu defaults to **Single: public historical dataset**, version 2 of `jacksoncrow/stock-market-dataset`, ending 1 April 2020. It retrieves metadata and selected CSVs using requests and creates SQLite data automatically. Default dates are 2015–2019. Other choices are **Single: Yahoo Finance (yfinance)**, **Single: Twelve Data API**, and **Mix: public first + yfinance supplement**. Mix reconciles adjustment scales using overlapping observations before filling uncovered dates. The UI links to source pages, shows available years for each selected asset, and bounds dates by shared coverage. Source changes clear old selections/results. See `PUBLIC_DATA_SOURCES.md` for provenance, licensing and reconciliation details.
 
 Type a company name or ticker. Matching suggestions appear automatically after a short typing pause; click **+ Add**, then keep searching to add more stocks or ETFs, up to 12 assets. Each asset has its own editable investment amount. Total capital and percentage weights update automatically; remove assets using the selector's ×. PCA processes all selected varying assets together, requiring at least two.
 
-Choose dates and click **Generate My Report** or **Run Analysis**. Interactive charts appear directly on the same page, before the personal report's longer text, and successful runs scroll to the results. Each interface retains its own portfolio and results when using the navigation links. Both share the SQLite cache and calculation functions. Rerun after changing inputs. The generated report can also be downloaded as Markdown.
+Choose dates and click **Generate My Report** or **Run Analysis**. Personal charts precede its plain-English report. The professional page places the written report first and all eight available charts afterward. Successful runs scroll to results. Entering Professional Analysis imports the personal portfolio's source, assets, amounts, dates, name and default parameters; unchanged personal inputs do not repeatedly overwrite professional edits. Rerun after changing or importing inputs.
+
+Professional **Download report with charts** exports a self-contained HTML report: written analysis first, all charts at the end, including embedded Plotly for offline use. `Example_Professional_Report.html` is the executed real-data example. Personal reports download as Markdown.
+
+After the personal report, choose **Continue to Professional Analysis**, select advanced parameters and click **Run Analysis**. This is an explicit user choice; generating the personal report leaves the personal workspace open.
+
+Analysis is **not automatically saved**. Optionally name the portfolio, then click **Save analysis**. The history page reopens the original reports and charts, shows saved inputs and parameters, and downloads either version without new market requests. Comparison includes capital, dates, source, cumulative return, annualised volatility, maximum drawdown and cumulative-return curves. Differing periods or sources are flagged. Saved history persists in the local SQLite file across app restarts; unsaved results disappear on reload. Colab runtime deletion removes its temporary files unless the database is downloaded or stored persistently. There is no cloud synchronization.
 
 For macOS/Linux, use `.venv/bin/python` and configure the same environment variable. The `.env.example` file documents the variable; the app deliberately does not read `.env` automatically.
 

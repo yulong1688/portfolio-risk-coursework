@@ -25,8 +25,14 @@ def dispatch(app, prefix, inputs, state=(), changed=None):
     def serialize(item): return {'id':item.component_id,'property':item.component_property}
     outputs=[serialize(item) for item in output] if isinstance(output,list) else serialize(output)
     inputs=list(inputs)
+    state=list(state)
+    for item in app.callback_map[callback_id]['state']:
+        if item['id'].endswith('-portfolio-name') and not any(i==item['id'] for i,_,_ in state):
+            state.append((item['id'],item['property'],None))
     # Legacy numerical fixtures explicitly use the injected Twelve Data test client.
     for item in app.callback_map[callback_id]['inputs']:
+        if item['id'].endswith('-incoming') and not any(i==item['id'] for i,_,_ in inputs):
+            inputs.append((item['id'],item['property'],None))
         if item['id'].endswith('-source') and not any(i==item['id'] for i,_,_ in inputs):
             inputs.append((item['id'],item['property'],'twelve'))
     response=app.server.test_client().post('/_dash-update-component',json={
@@ -47,14 +53,14 @@ def walk(node):
 
 def test_routes_are_independent_and_state_is_preserved(tmp_path):
     app=create_app(PriceStore(tmp_path/'x.sqlite'),WorkspaceClient())
-    for route in ['/personal','/professional']:
+    for route in ['/personal','/professional','/history']:
         assert app.server.test_client().get(route).status_code==200
     for route,shown,hidden in [('/professional','professional','personal'),('/personal','personal','professional')]:
         result=dispatch(app,'..personal-page.style',[('page-url','pathname',route)])
         assert result[shown+'-page']['style']['display']=='block'
         assert result[hidden+'-page']['style']['display']=='none'
         # Navigation changes visibility, without replacing input/output components.
-        assert set(result)=={'personal-page','professional-page','personal-link','professional-link'}
+        assert set(result)=={'personal-page','professional-page','personal-link','professional-link','history-page','history-link'}
 
 
 def test_search_suggestions_add_two_assets_and_keep_investment_amounts(tmp_path):
@@ -93,11 +99,16 @@ def test_multi_asset_results_include_visible_graphs_and_actual_pca(mode,graph_co
         (mode+'-window','value',20),(mode+'-threshold','value',.9),(mode+'-decay','value',.94),(mode+'-refresh','value',[])])
     graphs=[node for node in walk(result[mode+'-results']['children']) if node.get('type')=='Graph']
     assert len(graphs)==graph_count
-    assert result[mode+'-analysis-message']['children']==''
+    assert 'Click Save analysis' in result[mode+'-analysis-message']['children']
+    with store.connect() as connection:
+        assert connection.execute('SELECT COUNT(*) FROM analysis_history').fetchone()[0]==0
     assert '2 assets' in result[mode+'-report-store']['data']
     assert result[mode+'-download-button']['disabled'] is False
     assert not any(other+'-results' in result for other in ('personal','professional') if other!=mode)
     if mode=='professional':
+        report=next(node for node in walk(result[mode+'-results']['children']) if node.get('type')=='Markdown')
+        assert 'Professional analysis report' in report['props']['children']
+        assert 'Volatility dynamics' in report['props']['children']
         assert any(graph['props']['figure']['layout']['title']['text']=='PCA explained variance' for graph in graphs)
         pca=next(graph for graph in graphs if graph['props']['figure']['layout']['title']['text']=='Retained principal component coefficients')
         assert pca['props']['figure']['data'][0]['y']==['AAPL','MSFT']
@@ -114,3 +125,28 @@ def test_suggestion_ranking_and_duplicate_limit():
     assert add_selection([ASSET['asset_id']],MSFT['asset_id'])==[ASSET['asset_id'],MSFT['asset_id']]
     assert add_selection([ASSET['asset_id']],ASSET['asset_id'])==[ASSET['asset_id']]
     with pytest.raises(UserError): add_selection(list(map(str,range(12))),'extra')
+
+
+def test_personal_portfolio_transfers_to_professional_without_reselection(tmp_path):
+    store=PriceStore(tmp_path/'transfer.sqlite');store.save_assets([ASSET,MSFT])
+    app=create_app(store,WorkspaceClient())
+    identifiers=[ASSET['asset_id'],MSFT['asset_id']]
+    rows=[{'asset_id':ident,'symbol':ident.split('|')[0],'amount':amount,'shock':-10} for ident,amount in zip(identifiers,[3000,1000])]
+    transferred=dispatch(app,'..professional-incoming.data',[('page-url','pathname','/professional')],[
+        ('personal-assets','value',identifiers),('personal-holdings','data',rows),('personal-source','value','twelve'),
+        ('personal-dates','start_date','2024-02-01'),('personal-dates','end_date','2024-08-30'),
+        ('personal-window','value',20),('personal-threshold','value',.9),('personal-decay','value',.94),
+        ('personal-portfolio-name','value','Shared portfolio'),('personal-refresh','value',[]),('personal-transfer-signature','data',None)])
+    incoming=transferred['professional-incoming']['data']
+    assert incoming['holdings']==rows and transferred['professional-source']['value']=='twelve'
+    pattern=json.dumps({'asset':['ALL'],'type':'professional-suggestion'},sort_keys=True,separators=(',',':'))
+    selected=dispatch(app,'..professional-assets.value',[(pattern,'n_clicks',[]),('professional-source','value','twelve'),
+        ('professional-incoming','data',incoming)],[('professional-assets','value',[])],changed='professional-incoming.data')
+    assert selected['professional-assets']['value']==identifiers
+    assert [option['value'] for option in selected['professional-assets']['options']]==identifiers
+    copied=dispatch(app,'professional-holdings.data',[('professional-assets','value',identifiers),('professional-incoming','data',incoming)],
+        [('professional-holdings','data',[])],changed='professional-incoming.data')
+    assert copied['professional-holdings']['data']==rows
+    dates=dispatch(app,'..professional-source-note.children',[('professional-source','value','twelve'),('professional-assets','value',identifiers),('professional-incoming','data',incoming)],
+        [('professional-dates','start_date','2015-01-01'),('professional-dates','end_date','2019-12-31')],changed='professional-incoming.data')
+    assert dates['professional-dates']['start_date']=='2024-02-01' and dates['professional-dates']['end_date']=='2024-08-30'

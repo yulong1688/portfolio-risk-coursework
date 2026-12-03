@@ -109,6 +109,11 @@ class PublicDatasetClient:
                 'lineage':{'dataset':origin,'version':2,
                            'license':'CC0: Public Domain','available_through':'2020-04-01'}}
 
+    def coverage(self,asset):
+        series=self._prices('market',asset)
+        if series.empty: raise UserError("Sorry, we couldn't find that asset.")
+        return series.index.min(),series.index.max()
+
 
 # %% Optional yfinance source
 class YFinanceClient:
@@ -116,7 +121,7 @@ class YFinanceClient:
     basis=ADJUSTED_BASIS
     source_tag='YFINANCE'
 
-    def __init__(self): self.calls=0
+    def __init__(self): self.calls=0;self.frames={}
 
     def search(self,query):
         try:
@@ -132,20 +137,90 @@ class YFinanceClient:
                  'kind':'ETF' if row.get('quoteType')=='ETF' else 'Common Stock','currency':'USD'}
                 for row in matches if row.get('quoteType') in ('EQUITY','ETF') and row.get('exchange') in exchanges]
 
-    def history(self,asset,start,end):
+    def full_history(self,asset):
+        if asset['symbol'] in self.frames: return self.frames[asset['symbol']]
         try:
             import yfinance as yf
             yf.set_tz_cache_location('data/yfinance_cache')
             ticker=yf.Ticker(asset['symbol'])
-            frame=ticker.history(start=start,end=(pd.Timestamp(end)+pd.Timedelta(days=1)).strftime('%Y-%m-%d'),
-                                 interval='1d',auto_adjust=False,raise_errors=True)
+            frame=ticker.history(period='max',interval='1d',auto_adjust=False,raise_errors=True)
             self.calls+=1
             currency=ticker.history_metadata.get('currency')
             if currency!='USD' or 'Adj Close' not in frame:
                 raise UserError('Yahoo Finance returned an incompatible currency or price definition.')
             if frame.empty: raise UserError('Not enough historical data for this analysis.')
-            return {'meta':{'symbol':asset['symbol'],'currency':'USD'},
-                    'values':[{'datetime':day.strftime('%Y-%m-%d'),'close':float(value)} for day,value in frame['Adj Close'].items()]}
+            frame.index=frame.index.tz_localize(None).normalize()
+            frame=frame.loc[frame.index<pd.Timestamp(datetime.now(timezone.utc).date())]
+            self.frames[asset['symbol']]=frame
+            return frame
         except UserError: raise
         except Exception:
             raise UserError('Yahoo Finance prices are temporarily unavailable. Select public datasets or try again later.') from None
+
+    def history(self,asset,start,end):
+        frame=self.full_history(asset).loc[start:end]
+        return {'meta':{'symbol':asset['symbol'],'currency':'USD'},
+                'values':[{'datetime':day.strftime('%Y-%m-%d'),'close':float(value)} for day,value in frame['Adj Close'].items()]}
+
+    def coverage(self,asset):
+        frame=self.full_history(asset)
+        return frame.index.min(),frame.index.max()
+
+
+# %% Explicit public-first mix mode
+def align_adjustment_vintages(primary,secondary):
+    """Fill absent dates only after an overlap-based adjusted-price scale check."""
+    primary=primary.dropna().sort_index();secondary=secondary.dropna().sort_index()
+    if primary.empty: return secondary,{'scale':1.0,'overlap':0,'filled':len(secondary)}
+    if secondary.empty: return primary,{'scale':1.0,'overlap':0,'filled':0}
+    common=primary.index.intersection(secondary.index)[-252:]
+    if len(common)<20: raise UserError('Not enough overlap to combine these histories safely. Please use a single data source.')
+    ratios=primary.loc[common]/secondary.loc[common]
+    scale=float(ratios.median())
+    if not np.isfinite(scale) or scale<=0 or float((ratios/scale-1).abs().max())>.005:
+        raise UserError('The price sources disagree. Their histories were not mixed; please select a single data source.')
+    filled=secondary.index.difference(primary.index)
+    return primary.combine_first(secondary*scale).sort_index(),{'scale':scale,'overlap':len(common),'filled':len(filled)}
+
+
+class MixDataClient:
+    provider='Mix: public snapshot + yfinance'
+    basis=ADJUSTED_BASIS
+    source_tag='MIX'
+
+    def __init__(self,public=None,yahoo=None):
+        self.public=public or PublicDatasetClient();self.yahoo=yahoo or YFinanceClient();self.calls=0
+
+    def search(self,query):
+        try: matches=self.public.search(query)
+        except UserError: matches=[]
+        if not matches: matches=self.yahoo.search(query)
+        return [{**asset,'asset_id':asset['symbol']+'|MIX','mic':'MIX'} for asset in matches]
+
+    def _primary(self,asset):
+        try:
+            match=next((a for a in self.public.search(asset['symbol']) if a['symbol']==asset['symbol']),None)
+            return self.public._prices('market',match) if match else pd.Series(dtype=float)
+        except UserError: return pd.Series(dtype=float)
+
+    def coverage(self,asset):
+        primary=self._primary(asset)
+        try: a,b=self.yahoo.coverage(asset)
+        except UserError:
+            if primary.empty: raise
+            return primary.index.min(),primary.index.max()
+        return (min(a,primary.index.min()),max(b,primary.index.max())) if not primary.empty else (a,b)
+
+    def history(self,asset,start,end):
+        primary=self._primary(asset)
+        secondary=pd.Series(dtype=float)
+        needs_more=primary.empty or pd.Timestamp(start)<primary.index.min() or pd.Timestamp(end)>primary.index.max()
+        if needs_more: secondary=self.yahoo.full_history(asset)['Adj Close']
+        combined,audit=align_adjustment_vintages(primary,secondary)
+        combined=combined.loc[start:end]
+        if combined.empty: raise UserError('Not enough historical data for this analysis.')
+        public_label='Kaggle: jacksoncrow/stock-market-dataset'
+        origins={day.strftime('%Y-%m-%d'):(public_label if day in primary.index else 'Yahoo Finance via yfinance') for day in combined.index}
+        return {'meta':{'symbol':asset['symbol'],'currency':'USD'},
+                'values':[{'datetime':day.strftime('%Y-%m-%d'),'close':float(value)} for day,value in combined.items()],
+                'origins':origins,'lineage':{'sources':sorted(set(origins.values())),'reconciliation':audit}}

@@ -140,6 +140,13 @@ class TwelveDataClient:
             raise UserError('Not enough historical data for this analysis.')
         return body
 
+    def coverage(self,asset):
+        first=self.get('earliest_timestamp',{'symbol':asset['symbol'],'exchange':asset['exchange'],'interval':'1day'})
+        latest=self.get('time_series',{'symbol':asset['symbol'],'exchange':asset['exchange'],'interval':'1day','outputsize':3,'adjust':'splits'})
+        days=[pd.Timestamp(row['datetime']) for row in latest.get('values',[]) if pd.Timestamp(row['datetime'])<pd.Timestamp(datetime.now(timezone.utc).date())]
+        if not first.get('datetime') or not days: raise UserError('Available dates could not be verified for this asset.')
+        return pd.Timestamp(first['datetime']),max(days)
+
 
 # %% Cleaning financial observations
 def clean_history(body, start, end):
@@ -371,14 +378,33 @@ def risk_report(result, audience='personal'):
     basis=result.get('price_basis',PRICE_BASIS)
     if audience=='professional':
         p=result['pca']
-        pca_text=f"Retained {p['retained']}/{len(p['table'])}; target {p['threshold']:.0%}." if p['available'] else p['reason']
+        if p['available']:
+            achieved=p['table']['Cumulative variance'].iloc[p['retained']-1]
+            first=p['table']['Explained variance'].iloc[0]
+            pca_text=(f"Retained {p['retained']}/{len(p['table'])} components, capturing {achieved:.1%} of standardized asset-return variance against a {p['threshold']:.0%} target. "
+                      f"PC1 explains {first:.1%}. Explained variance measures shared return structure, not portfolio risk contribution.")
+            if p['excluded']: pca_text+=' Constant series excluded: '+', '.join(p['excluded'])+'.'
+        else:
+            pca_text=p['reason']
+        concentration=f"Largest weight: {w.idxmax().split('|')[0]} ({w.max():.1%}); HHI: {float((w*w).sum()):.3f}."
+        if len(upper): concentration+=f" Mean pairwise correlation: {upper.mean():.2f}."
+        if t['previous'] is None:
+            time_text='Insufficient observations for the nonoverlapping 20-session / prior 126-session comparison.'
+        else:
+            direction='increased' if t['recent']>t['previous'] else 'decreased' if t['recent']<t['previous'] else 'was unchanged'
+            time_text=f"Annualised volatility {direction}: latest 20 sessions {t['recent']:.2%} versus prior 126 sessions {t['previous']:.2%}. This comparison is descriptive, without a regime-change significance test."
+        latest_ewma=t['ewma'].dropna()
+        if not latest_ewma.empty: time_text+=f" Latest EWMA volatility: {latest_ewma.iloc[-1]:.2%}."
         metrics=[('Cumulative return',r['cumulative_return']),('Annualised volatility',r['annual_volatility']),('Maximum drawdown',r['max_drawdown'])]
         table='\n'.join(f'| {name} | {value:.2%} |' for name,value in metrics)
         stress='\n'.join(f"| {name} | {row['Portfolio return']:.1%} | {row['Loss (USD)']:,.2f} | {row['Remaining value (USD)']:,.2f} |" for name,row in result['stress'].iterrows())
-        return (f"# Portfolio diagnostics\n\n{result['prices'].index[0].date()}–{result['prices'].index[-1].date()} · {len(w)} assets · {len(result['returns'])} observations · USD {result['total']:,.2f}\n\n"
-                f"| Metric | Value |\n|---|---:|\n{table}\n\nPCA: {pca_text}\n\nRolling window: {t['window']} sessions; EWMA decay: {t['decay']:.2f}.\n\n"
+        return (f"# Professional analysis report\n\n{result['prices'].index[0].date()}–{result['prices'].index[-1].date()} · {len(w)} assets · {len(result['returns'])} observations · USD {result['total']:,.2f}\n\n"
+                f"## Portfolio risk\n\nThe daily-rebalanced portfolio returned {r['cumulative_return']:+.2%} over the sample, with annualised volatility of {r['annual_volatility']:.2%} and maximum drawdown of {r['max_drawdown']:.2%}.\n\n"
+                f"| Metric | Value |\n|---|---:|\n{table}\n\n## Concentration and common factors\n\n{concentration}\n\nPCA: {pca_text}\n\n"
+                f"## Volatility dynamics\n\n{time_text}\n\nRolling window: {t['window']} sessions; EWMA decay: {t['decay']:.2f}.\n\n"
+                f"## Stress exposure\n\nA parallel 20% decline implies a loss of USD {result['total']*.2:,.2f} on input capital. Scenario outcomes use current input weights; they are not probability estimates.\n\n"
                 f"| Scenario | Return | Loss (USD) | Remaining (USD) |\n|---|---:|---:|---:|\n{stress}\n\n"
-                f"Basis: {basis}. Constant target weights; daily rebalancing; fees/taxes excluded. Stress scenarios are hypothetical.")
+                f"## Data and assumptions\n\nSource: {result.get('provider',PROVIDER)}. Basis: {basis}. Constant target weights; daily rebalancing; fees/taxes excluded. Historical statistics do not forecast future outcomes; stress scenarios are hypothetical.")
     corr_text = (f"Their average co-movement score was {upper.mean():.2f}, on a scale from -1 (opposite movement) to +1 (movement together). "
                  'Several holdings can still fall at the same time; different names alone do not guarantee protection.' if len(upper)
                  else 'With one investment, all of your money depends on that holding. Add other investments to compare how their prices move together.')
@@ -404,7 +430,7 @@ def risk_report(result, audience='personal'):
 def run_analysis(store, client, identifiers, amounts, start, end, window=20, threshold=0.9, decay=0.94, custom=None, refresh=False):
     weights,total=allocations(identifiers,amounts)
     tag=getattr(client,'source_tag',None)
-    if tag and any((not ident.endswith('|'+tag) if tag in ('PUBLIC','YFINANCE') else ident.endswith(('|PUBLIC','|YFINANCE'))) for ident in identifiers):
+    if tag and any((not ident.endswith('|'+tag) if tag in ('PUBLIC','YFINANCE','MIX') else ident.endswith(('|PUBLIC','|YFINANCE','|MIX'))) for ident in identifiers):
         raise UserError('Please reselect your assets after changing the data source.')
     start,end=validate_dates(start,end)
     # Validate parameters before making any external requests.
