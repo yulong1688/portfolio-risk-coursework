@@ -2,7 +2,9 @@
 
 Graduate Programming for Data Science final project. The primary deliverable is an English, executable Google Colab notebook; supporting Python files use the same implementation.
 
-This repository is private. Credentials, API caches and local databases are excluded from Git.
+This repository is public. Credentials, API caches and local databases are excluded from Git.
+
+Read the complete [model notebook on GitHub](https://github.com/yulong1688/portfolio-risk-final-project/blob/main/Portfolio_Risk_Analysis.ipynb), or [open it in Google Colab](https://colab.research.google.com/github/yulong1688/portfolio-risk-final-project/blob/main/Portfolio_Risk_Analysis.ipynb). Running a managed Colab session requires Google sign-in; live Colab execution remains unverified. GitHub displays the source and saved notebook outputs; the interactive Dash interface needs a running Python process or notebook kernel.
 
 ## Scope
 

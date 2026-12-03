@@ -12,7 +12,7 @@
   "Portfolio_Risk_Analysis.ipynb": "93a3cbc350da1d950f73772356b66a3a9813d3f69af570ccfa3ad8666a32ee37",
   "PRESENTATION_GUIDE.md": "6a6b16a154418fc51684990f52ee636390842ae5bc28232bc9961d9f8d54be6a",
   "PUBLIC_DATA_SOURCES.md": "a917b36af29cf07b828aeb88be662bf2f8c4c30cff674aabba869e71281b5840",
-  "README.md": "76b9fad4047848601e8fe0a6c3f15e2b4878a98bd9d93a8d7990cfedc632f206",
+  "README.md": "f49d88d67caafa3504db9a928727af9e07f1e20329683b3881cae583c5effbf8",
   "report_export.py": "86e7028cddbed1531558b9c072ec08bbdd68c9a1ec7f7b9f6592539c99fbfacc",
   "report_history.py": "2aded253853edb8ee6a426413108fc82de7d0a3df6613b4a2bb7a74e357d712c",
   "requirements-tested.txt": "9a70fc7e463b428d91175df92ba7fe5cfe96a3baf0f40e77972a6172423da7fb",
@@ -24,6 +24,6 @@
   "tests/test_report_history.py": "b3e4c917d60dbe795552841cfbea7ff810b6760bd5c32f2cc12bcfdb1df3286d",
   "tests/test_sources_and_audiences.py": "2bba5ae0d4ceebb95187f56e8fe99a351feb25e44443be64fc49d01b8bc4330a",
   "tests/test_week13_callbacks.py": "7e16a980248f6ca5ba956ff9715d5b9bf582d572996a5971725661b9228a9aa3",
-  "VALIDATION.md": "cafaa1f98fbad233cc471f54655c400e3b1192ce85f1124740306d1a7b96e324",
+  "VALIDATION.md": "82964871e1f1987c10297e61dfa02ea6df0341666a9756cef5bd7ce44c127b58",
   "WEEK_13_CALLBACKS.md": "d0bf27719781234cfb8325feb1d0c744c73d8bde02563aa0287638ac2d594868"
 }
