@@ -17,6 +17,7 @@ The Unit 15 outline mentions final project presentations but supplies no duratio
 - Edit the amount and observe updated weights and total before running again.
 - In Personal Risk Report, click Generate My Report and inspect its charts and explanations. Choose Continue to Professional Analysis; assets, amounts, dates and source are inherited. Change the rolling window and a custom shock, then run.
 - Inspect the professional report followed by all available charts; download the complete HTML. Click Save analysis explicitly, change weights and save another run, then reopen and compare both.
+- Click a professional Portfolio allocation bar to display the selected symbol, weight and input amount. Explain the Week 13 `clickData` Input and snapshot State. Both personal and professional current/history downloads use the same HTML format.
 - Use the default public source to add AAPL/MSFT/SPY with $5,000/$3,000/$2,000 amounts and demonstrate actual multi-asset PCA, correlation and risk outputs. Show the source link and available years. Explain the 1 April 2020 cutoff and Single/Mix choices. Select Twelve Data to reveal its password field without displaying a credential.
 - Try an empty portfolio or invalid amount and show the friendly validation message.
 

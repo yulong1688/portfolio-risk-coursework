@@ -1,6 +1,6 @@
 # Course alignment and development decisions
 
-The supplied materials were inspected before implementation on 2 December 2026. Lecture PDFs were extracted with Poppler; tutorial notebook Markdown and Python cells were inspected. Duplicate copies of the arXiv tutorial and Week 8 practice notebooks have identical SHA-256 digests; they were treated as duplicate sources.
+The initial materials were inspected before implementation on 2 December 2026. The additional Week 13 callback lecture was supplied and reviewed on 3 December. Lecture PDFs were extracted with Poppler; tutorial notebook Markdown and Python cells were inspected. Duplicate copies of the arXiv tutorial and Week 8 practice notebooks have identical SHA-256 digests; they were treated as duplicate sources.
 
 | Course material | Application in this project |
 |---|---|
@@ -14,6 +14,7 @@ The supplied materials were inspected before implementation on 2 December 2026. 
 | Week 9: SQLite and SQL | Visible schema, parameterized inserts, filtered retrieval and SQL verification |
 | Week 11: visualization; tutorial | Purposeful time series, comparisons and correlation heatmaps |
 | Week 12: Plotly and Dash | Python component tree, dropdowns, date range, editable inputs and callbacks |
+| Week 13: Dash callbacks | Decorators, several inputs/outputs, buttons with State, chained callbacks, empty-value handling, and professional allocation-chart clickData; see `WEEK_13_CALLBACKS.md` |
 | Unit 15 screenshot | One end-to-end pipeline, database verification, secure version control, working dashboard and a presentation walkthrough |
 
 PCA, finance formulas and EWMA are project-specific extensions rather than claims that those methods appeared in the supplied introductory tutorials. No separate grading rubric, presentation duration, repository submission rule or hosting provider was supplied. The Unit 15 screenshot mentions final project presentations and deployment but does not specify a public hosting requirement. The delivered app runs locally and includes Colab launch instructions; it is not claimed to be a permanently hosted public service.

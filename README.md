@@ -52,7 +52,9 @@ Type a company name or ticker. Matching suggestions appear automatically after a
 
 Choose dates and click **Generate My Report** or **Run Analysis**. Personal charts precede its plain-English report. The professional page places the written report first and all eight available charts afterward. Successful runs scroll to results. Entering Professional Analysis imports the personal portfolio's source, assets, amounts, dates, name and default parameters; unchanged personal inputs do not repeatedly overwrite professional edits. Rerun after changing or importing inputs.
 
-Professional **Download report with charts** exports a self-contained HTML report: written analysis first, all charts at the end, including embedded Plotly for offline use. `Example_Professional_Report.html` is the executed real-data example. Personal reports download as Markdown.
+Both interfaces use **Download report with charts** and the same self-contained HTML format: written analysis first, all original charts at the end, with embedded Plotly for offline use. Personal exports retain plain-English wording and four charts; professional exports retain their concise wording and eight available charts. History downloads use the same format. `Example_Personal_Report.html` and `Example_Professional_Report.html` are the executed real-data examples.
+
+In the current professional result, click a bar in **Portfolio allocation** to display that holding's weight and USD amount. This uses the Week 13 chart-as-input callback pattern; the complete course mapping is in `WEEK_13_CALLBACKS.md`.
 
 After the personal report, choose **Continue to Professional Analysis**, select advanced parameters and click **Run Analysis**. This is an explicit user choice; generating the personal report leaves the personal workspace open.
 

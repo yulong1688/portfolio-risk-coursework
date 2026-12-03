@@ -8,7 +8,7 @@ from risk_core import *
 from risk_charts import analysis_figures
 from data_sources import PublicDatasetClient, YFinanceClient, MixDataClient
 from report_history import ReportHistory, history_label
-from report_export import professional_report_html
+from report_export import report_html
 
 
 # %% Dashboard presentation helpers
@@ -40,11 +40,14 @@ def metric(label,value,explanation=None):
     return html.Div(children,className='metric')
 
 
-def graph_card(fig):
-    return html.Div(dcc.Graph(figure=fig,config={'displaylogo':False,'responsive':True}),className='chart')
+def graph_card(fig,graph_id=None,detail_id=None):
+    children=[dcc.Graph(figure=fig,config={'displaylogo':False,'responsive':True},**({'id':graph_id} if graph_id else {}))]
+    if detail_id:
+        children.append(html.Div('Click a holding to inspect its allocation and input amount.',id=detail_id,className='note',role='status'))
+    return html.Div(children,className='chart')
 
 
-def render_results(result, mode):
+def render_results(result, mode, interactive=False):
     figs=analysis_figures(result)
     r,t,w=result['risk'],result['time'],result['weights']
     start,end=result['prices'].index[[0,-1]]
@@ -95,9 +98,14 @@ def render_results(result, mode):
     if t['previous'] is not None:
         time_caption+=f" · Latest 20d: {t['recent']:.1%} · Prior 126d: {t['previous']:.1%} (annualised)"
     if t['rolling'].dropna().empty: time_caption+=' · Rolling estimate unavailable: sample shorter than window.'
+    if interactive:
+        figs['weights'].update_traces(customdata=list(w.index))
+        figs['weights'].update_layout(clickmode='event')
+    portfolio_cards=[graph_card(figs[k],graph_id='professional-allocation-graph',detail_id='professional-allocation-detail')
+                     if interactive and k=='weights' else graph_card(figs[k]) for k in ('cumulative','drawdown','weights','correlation')]
     return common+[
         html.Div(dcc.Markdown(risk_report(result,'professional')),className='report'),
-        html.H3('Portfolio'),html.Div([graph_card(figs[k]) for k in ('cumulative','drawdown','weights','correlation')],className='charts'),
+        html.H3('Portfolio'),html.Div(portfolio_cards,className='charts'),
         html.H3('PCA'),*pca_content,
         html.H3('Time-varying volatility'),html.Div(time_caption,className='note'),graph_card(figs['volatility']),
         html.H3('Stress scenarios'),html.Div('Parallel: −5%, −10%, −20%. Custom shocks: input table. Hypothetical scenarios.',className='note'),graph_card(figs['stress']),
@@ -195,7 +203,7 @@ def workspace_layout(mode):
                 html.Div(id=key('analysis-message'),className='status',role='status'),
                 html.Button('Save analysis',id=key('save-button'),className='primary',disabled=True),
                 html.Div(id=key('save-message'),className='status',role='status'),
-                html.Button('Download report with charts' if professional else 'Download risk report',id=key('download-button'),className='download primary',disabled=True),
+                html.Button('Download report with charts',id=key('download-button'),className='download primary',disabled=True),
                 dcc.Download(id=key('download')),
                 html.Div('Public history needs no key. Live sources may be unavailable or rate-limited.',className='muted',style={'marginTop':'18px'})
             ],className='panel'),
@@ -305,9 +313,20 @@ def create_app(store=None, client=None):
     def download_saved_report(clicks,ident,audience):
         if ident is None: return no_update
         record=history.get(ident)
-        if audience=='professional':
-            return {'content':professional_report_html(record['snapshot']),'filename':f'portfolio_report_{ident}_professional.html','type':'text/html'}
-        return {'content':record['snapshot'][audience+'_report'],'filename':f'portfolio_report_{ident}_{audience}.md'}
+        return {'content':report_html(record['snapshot'],audience),'filename':f'portfolio_report_{ident}_{audience}.html','type':'text/html'}
+
+    @app.callback(Output('professional-allocation-detail','children'),Input('professional-allocation-graph','clickData'),
+                  State('professional-pending-analysis','data'))
+    def inspect_allocation(click_data,pending):
+        points=click_data.get('points') if isinstance(click_data,dict) else None
+        if not points or not isinstance(points[0],dict) or not pending:
+            return 'Click a holding to inspect its allocation and input amount.'
+        ident=points[0].get('customdata')
+        snapshot=pending['snapshot']
+        if not isinstance(ident,str) or ident not in snapshot['weights']:
+            return 'Select a holding from the current analysis.'
+        weight=snapshot['weights'][ident]
+        return f"{ident.split('|')[0]} · Allocation: {weight:.1%} · Input amount: USD {weight*snapshot['capital']:,.2f}"
 
     @app.callback(Output('history-comparison','children'),Input('history-compare','value'))
     def compare_history(identifiers):
@@ -466,7 +485,7 @@ def create_app(store=None, client=None):
                 result=run_analysis(store,client,ids,amounts,start,end,window,threshold,decay,custom,refresh='yes' in (refresh or []))
                 views={audience:render_results(result,audience) for audience in ('personal','professional')}
                 pending=history.prepare(result,{'window':window,'threshold':threshold,'decay':decay,'custom_shocks':custom},views)
-                return views[mode],'Analysis ready. Click Save analysis to keep this result.',risk_report(result,mode),False,pending['run_id'],pending
+                return render_results(result,mode,interactive=True),'Analysis ready. Click Save analysis to keep this result.',risk_report(result,mode),False,pending['run_id'],pending
             except (UserError,TypeError,ValueError) as exc:
                 message=str(exc) if isinstance(exc,UserError) else 'Please check all investment amounts and model parameters.'
                 return html.Div('Analysis could not be completed for these inputs.',className='note'),message,None,True,no_update,None
@@ -490,9 +509,9 @@ def create_app(store=None, client=None):
 
         @app.callback(Output(key('download'),'data'),Input(key('download-button'),'n_clicks'),State(key('report-store'),'data'),State(key('pending-analysis'),'data'),prevent_initial_call=True)
         def download_report(clicks,report,pending):
-            if mode=='professional' and pending:
-                return {'content':professional_report_html(pending['snapshot']),'filename':'professional_portfolio_report.html','type':'text/html'}
-            return {'content':report,'filename':'portfolio_risk_report.md'} if report else no_update
+            if not report and not pending: return no_update
+            snapshot=pending['snapshot'] if pending else {mode+'_report':report}
+            return {'content':report_html(snapshot,mode),'filename':mode+'_portfolio_report.html','type':'text/html'}
 
         # Bring the inline result charts into view after a successful analysis, including on mobile.
         app.clientside_callback('''function(completed) {

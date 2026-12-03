@@ -31,23 +31,40 @@ def test_saved_report_survives_new_store_and_original_result_changes(tmp_path):
     with pytest.raises(UserError,match='could not be found'): history.get(99999)
 
 
-def test_history_opens_professional_text_and_charts_without_new_market_calls(tmp_path):
+@pytest.mark.parametrize('audience,chart_count,title,section',[
+    ('professional',6,'Professional analysis report','Volatility dynamics'),
+    ('personal',4,'Your portfolio risk report','How much has my portfolio moved?')])
+def test_history_opens_text_and_downloads_html_with_charts_without_market_calls(tmp_path,audience,chart_count,title,section):
     store,result,ident=saved_example(tmp_path)
     class NoNetwork:
         def history(self,*args): raise AssertionError('Saved views must not fetch history')
         def search(self,*args): raise AssertionError('Saved views must not search')
     app=create_app(store,NoNetwork())
-    opened=dispatch(app,'history-snapshot.children',[('history-open','value',ident),('history-audience','value','professional')])
+    opened=dispatch(app,'history-snapshot.children',[('history-open','value',ident),('history-audience','value',audience)])
     nodes=list(walk(opened));markdown=[node['props']['children'] for node in nodes if node.get('type')=='Markdown']
-    assert any('Professional analysis report' in text and 'Volatility dynamics' in text for text in markdown)
-    assert len([node for node in nodes if node.get('type')=='Graph'])==6  # One-asset PCA unavailable.
+    assert any(title in text and section in text for text in markdown)
+    assert len([node for node in nodes if node.get('type')=='Graph'])==chart_count
     downloaded=dispatch(app,'history-download.data',[('history-download-button','n_clicks',1)],
-                        [('history-open','value',ident),('history-audience','value','professional')])
+                        [('history-open','value',ident),('history-audience','value',audience)])
     exported=downloaded['history-download']['data']
     assert exported['filename'].endswith('.html')
-    assert 'Professional analysis report' in exported['content']
-    assert exported['content'].count('<section class="chart">')==6
-    assert exported['content'].index('Volatility dynamics')<exported['content'].index('Charts (6)')
+    assert exported['type']=='text/html' and title in exported['content']
+    assert exported['content'].count('<section class="chart">')==chart_count
+    assert exported['content'].index(section)<exported['content'].index(f'Charts ({chart_count})')
+
+
+@pytest.mark.parametrize('audience,chart_count,title',[
+    ('professional',6,'Professional analysis report'),('personal',4,'Your portfolio risk report')])
+def test_current_report_download_uses_same_html_format_and_keeps_audience_charts(tmp_path,audience,chart_count,title):
+    store,result,_=saved_example(tmp_path)
+    history=ReportHistory(store)
+    pending=history.prepare(result,views={mode:render_results(result,mode) for mode in ('personal','professional')})
+    app=create_app(store,FakeClient())
+    downloaded=dispatch(app,audience+'-download.data',[(audience+'-download-button','n_clicks',1)],
+        [(audience+'-report-store','data',risk_report(result,audience)),(audience+'-pending-analysis','data',pending)])
+    exported=downloaded[audience+'-download']['data']
+    assert exported['filename']==audience+'_portfolio_report.html' and exported['type']=='text/html'
+    assert title in exported['content'] and exported['content'].count('<section class="chart">')==chart_count
 
 
 def test_comparison_discloses_different_periods_and_preserves_original_curves(tmp_path):

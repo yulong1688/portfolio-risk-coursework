@@ -1,4 +1,4 @@
-"""Self-contained professional HTML reports: written analysis, then all charts."""
+"""Shared self-contained HTML reports: written analysis, then original charts."""
 # %% Export the written report and original charts
 from html import escape
 import plotly.io as pio
@@ -34,15 +34,22 @@ def snapshot_figures(node):
         for value in node: yield from snapshot_figures(value)
 
 
-def professional_report_html(snapshot):
+def report_html(snapshot,audience='professional'):
     """Use saved chart snapshots; exporting never fetches market data."""
-    figures=list(snapshot_figures(snapshot.get('views',{}).get('professional',[])))
+    if audience not in ('personal','professional'):
+        raise ValueError('Unknown report audience.')
+    figures=list(snapshot_figures(snapshot.get('views',{}).get(audience,[])))
     charts='\n'.join('<section class="chart">'+pio.to_html(figure,full_html=False,include_plotlyjs=True if index==0 else False,
         config={'displaylogo':False,'responsive':True})+'</section>' for index,figure in enumerate(figures))
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>Professional portfolio analysis report</title><style>'
+            f'<title>{audience.title()} portfolio analysis report</title><style>'
             'body{font:15px/1.65 Arial,sans-serif;color:#223249;margin:0;background:#f3f6fa}main{max-width:1100px;margin:30px auto;padding:28px;background:white}'
             'h1{font-size:28px}h2{font-size:21px;margin-top:28px}table{border-collapse:collapse;max-width:100%;display:block;overflow:auto}'
             'td,th{padding:8px 14px;border-bottom:1px solid #dce4ee;text-align:left}.chart{margin:25px 0;border:1px solid #dce4ee;break-inside:avoid}'
             '@media(max-width:700px){main{padding:14px;margin:0}}@media print{body{background:white}main{margin:0}}</style></head><body><main>'
-            +report_markup(snapshot['professional_report'])+f'<h2>Charts ({len(figures)})</h2>'+charts+'</main></body></html>')
+            +report_markup(snapshot[audience+'_report'])+f'<h2>Charts ({len(figures)})</h2>'+charts+'</main></body></html>')
+
+
+def professional_report_html(snapshot):
+    """Backward-compatible entry point for professional report exports."""
+    return report_html(snapshot,'professional')
