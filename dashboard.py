@@ -41,7 +41,7 @@ def metric(label,value,explanation=None):
 
 
 def graph_card(fig,graph_id=None,detail_id=None):
-    children=[dcc.Graph(figure=fig,config={'displaylogo':False,'responsive':True},**({'id':graph_id} if graph_id else {}))]
+    children=[dcc.Graph(figure=fig,style={'height':int(fig.layout.height or 390)},config={'displaylogo':False,'responsive':True},**({'id':graph_id} if graph_id else {}))]
     if detail_id:
         children.append(html.Div('Click a holding to inspect its allocation and input amount.',id=detail_id,className='note',role='status'))
     return html.Div(children,className='chart')
@@ -174,7 +174,7 @@ def workspace_layout(mode):
                 html.Label('Data source'),
                 dcc.Dropdown(id=key('source'),options=[{'label':'Single: public historical dataset (default)','value':'public'},
                     {'label':'Mix: public first + yfinance supplement','value':'mix'},
-                    {'label':'Single: Yahoo Finance (yfinance)','value':'yfinance'},{'label':'Single: Twelve Data API','value':'twelve'}],value='public',clearable=False),
+                    {'label':'Single: Yahoo Finance (yfinance)','value':'yfinance'}],value='public',clearable=False),
                 html.Div(id=key('source-note'),className='muted',style={'marginTop':'10px'}),
                 html.Label('Symbol / issuer' if professional else 'Find a stock or fund',htmlFor=key('search-query')),
                 dcc.Input(id=key('search-query'),placeholder='Type Apple, AAPL or an ETF name',debounce=.6,className='search-field'),
@@ -205,7 +205,7 @@ def workspace_layout(mode):
                 html.Div(id=key('save-message'),className='status',role='status'),
                 html.Button('Download report with charts',id=key('download-button'),className='download primary',disabled=True),
                 dcc.Download(id=key('download')),
-                html.Div('Public history needs no key. Live sources may be unavailable or rate-limited.',className='muted',style={'marginTop':'18px'})
+                html.Div('All source options work without a key. Yahoo access may be unavailable or rate-limited.',className='muted',style={'marginTop':'18px'})
             ],className='panel'),
             html.Main(dcc.Loading(html.Div(id=key('results'),children=html.Div([
                 html.Div([html.H3('Your results will appear here'),
@@ -221,9 +221,8 @@ def workspace_layout(mode):
 # %% Two page application and shared backend
 def create_app(store=None, client=None):
     store=store or PriceStore()
-    api_client=client or TwelveDataClient()
-    public_client=PublicDatasetClient();yahoo_client=YFinanceClient()
-    clients={'public':public_client,'yfinance':yahoo_client,'mix':MixDataClient(public_client,yahoo_client),'twelve':api_client}
+    public_client=client or PublicDatasetClient();yahoo_client=YFinanceClient()
+    clients={'public':public_client,'yfinance':yahoo_client,'mix':MixDataClient(public_client,yahoo_client)}
     history=ReportHistory(store)
     search_cache={}
     app=Dash(__name__,title='Portfolio Risk Analysis',suppress_callback_exceptions=True)
@@ -236,11 +235,6 @@ def create_app(store=None, client=None):
             dcc.Link('Professional Analysis',href='/professional',id='professional-link'),
             dcc.Link('Saved reports & comparison',href='/history',id='history-link')
         ],className='navigation',**{'aria-label':'Analysis workspaces'}),
-        html.Div([html.H3('Twelve Data API key',style={'margin':'0 0 6px'}),
-            html.Div('Optional. Public data and yfinance do not need this key. A replacement key is kept in server memory only.',className='muted'),
-            html.Div([dcc.Input(id='api-key-input',type='password',placeholder='Twelve Data API key',persistence=False,autoComplete='off'),
-                      html.Button('Apply key',id='api-key-apply',n_clicks=0)],className='key-form'),
-            html.Div(id='api-key-message',className='status',role='status')],className='data-settings',id='api-key-settings',style={'display':'none'}),
         workspace_layout('personal'),workspace_layout('professional'),
         dcc.Store(id='personal-transfer-signature'),
         html.Section([
@@ -270,11 +264,6 @@ def create_app(store=None, client=None):
         return ({'display':'none' if professional or archived else 'block'},{'display':'block' if professional else 'none'},
                 '' if professional or archived else 'active','active' if professional else '',
                 {'display':'block' if archived else 'none'},'active' if archived else '')
-
-    @app.callback(Output('api-key-settings','style'),Input('personal-source','value'),Input('professional-source','value'),Input('page-url','pathname'))
-    def key_visibility(personal,professional,pathname):
-        selected=professional if pathname=='/professional' else personal if pathname in ('/personal','/',None) else None
-        return {'display':'block' if selected=='twelve' else 'none'}
 
     @app.callback(Output('professional-incoming','data'),Output('professional-source','value'),
                   Output('professional-window','value'),Output('professional-threshold','value'),Output('professional-decay','value'),
@@ -347,14 +336,6 @@ def create_app(store=None, client=None):
         return [html.Div(notes,className='note'),graph_card(figure),
                 dash_table.DataTable(data=rows,columns=[{'name':column,'id':column,**({'type':'numeric','format':{'specifier':'.1%' if column in ('Return','Annualised volatility','Maximum drawdown') else '$,.2f'}} if column in ('Return','Annualised volatility','Maximum drawdown','Capital (USD)') else {})} for column in rows[0]],style_table={'overflowX':'auto'},style_cell={'textAlign':'left','padding':'10px','fontFamily':'Arial','fontSize':13})]
 
-    @app.callback(Output('api-key-message','children'),Output('api-key-input','value'),Input('api-key-apply','n_clicks'),
-                  State('api-key-input','value'),prevent_initial_call=True)
-    def change_api_key(clicks,value):
-        if not value or not value.strip(): return 'Please enter an API key.',''
-        api_client.key=value.strip()
-        search_cache.clear()
-        return 'Key updated for this running application. Select Twelve Data API and run a request to verify its access.',''
-
     # Each page has independent form and result state. Financial data and methods are shared.
     def register_workspace(mode):
         key=lambda name: mode+'-'+name
@@ -367,7 +348,6 @@ def create_app(store=None, client=None):
             notes=([html.Div(['Source: ',public_link,' · CC0 · snapshot through 1 April 2020.'])] if source in ('public','mix') else [])
             if source=='mix': notes.append(html.Div('Mix uses public history first; yfinance supplies uncovered dates after an overlap check.'))
             if source=='yfinance': notes.append(html.Div(['Source: ',html.A('Yahoo Finance via yfinance',href='https://ranaroussi.github.io/yfinance/',target='_blank'),'. Adjusted daily prices; no key.']))
-            if source=='twelve': notes.append(html.Div(['Source: ',html.A('Twelve Data',href='https://twelvedata.com/docs/market-data/time-series',target='_blank'),'. Enter the key at the top of this page.']))
             lower=pd.Timestamp('1900-01-01');upper=pd.Timestamp('2020-04-01') if source=='public' else pd.Timestamp(date.today()-timedelta(days=1))
             if selected:
                 try:
@@ -414,7 +394,7 @@ def create_app(store=None, client=None):
                         found=cached[1]
                     else:
                         found=store.local_search(query)
-                        found=[asset for asset in found if (asset['asset_id'].endswith('|'+{'public':'PUBLIC','yfinance':'YFINANCE','mix':'MIX'}[source]) if source!='twelve' else not asset['asset_id'].endswith(('|PUBLIC','|YFINANCE','|MIX')))]
+                        found=[asset for asset in found if asset['asset_id'].endswith('|'+{'public':'PUBLIC','yfinance':'YFINANCE','mix':'MIX'}[source])]
                         if not found:
                             found=client.search(query)
                             store.save_assets(found)

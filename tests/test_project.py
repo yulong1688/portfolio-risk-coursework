@@ -135,17 +135,6 @@ def test_sqlite_empty_fetch_cache_refresh_and_assets_update(tmp_path):
         assert c.execute('SELECT COUNT(*) FROM prices').fetchone()[0]==181
 
 
-@pytest.mark.parametrize('status,body,match',[(429,{},'limit'),(401,{},'personal API'),(200,{'status':'error','code':429},'limit'),(200,{'status':'error','code':403},'personal API'),(200,{'status':'error','code':400},'unavailable')])
-def test_api_errors_are_safe(status,body,match):
-    class Response:
-        status_code=status
-        def json(self): return body
-        def raise_for_status(self): pass
-    class Session:
-        def get(self,*a,**k): return Response()
-    with pytest.raises(UserError,match=match): TwelveDataClient('private-test-key',Session(),0).get('time_series',{})
-
-
 def test_report_matches_results_and_partial_pca(tmp_path):
     store=PriceStore(tmp_path/'x.sqlite'); store.save_assets([ASSET])
     result=run_analysis(store,FakeClient(),[ASSET['asset_id']],[1000],'2024-01-01','2024-12-31')
@@ -193,12 +182,5 @@ def test_multi_asset_full_service_and_all_plotly_views(tmp_path):
 
 
 def test_provider_date_boundary_is_filtered_inclusively():
-    class CapturingClient(TwelveDataClient):
-        def get(self,endpoint,params):
-            self.params=params
-            return {'meta':{'symbol':'AAPL','currency':'USD','mic_code':'XNGS'},'values':[{'datetime':'2024-01-01','close':'100'}]}
-    client=CapturingClient(pause=0)
-    client.history(ASSET,'2024-01-01','2024-12-31')
-    assert client.params['end_date']=='2025-01-01'
     prices,_=clean_history({'values':[{'datetime':'2024-12-31','close':'100'},{'datetime':'2025-01-01','close':'101'}]},'2024-01-01','2024-12-31')
     assert list(prices.index)==[pd.Timestamp('2024-12-31')]

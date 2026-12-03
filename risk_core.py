@@ -16,25 +16,14 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 
 TRADING_DAYS = 252
-PRICE_BASIS = 'split-adjusted close; cash dividends excluded'
-PROVIDER = 'Twelve Data'
+PRICE_BASIS = 'adjusted close (splits and cash dividends)'
+PROVIDER = 'Kaggle public datasets'
 MIN_RETURNS = 30
 
 
 class UserError(ValueError):
     """A safe message that may be shown in the interface."""
 
-
-def api_key():
-    """Read a server-side environment variable or Colab Secret, never print it."""
-    key = os.environ.get('TWELVE_DATA_API_KEY', '').strip()
-    if not key:
-        try:
-            from google.colab import userdata
-            key = userdata.get('TWELVE_DATA_API_KEY')
-        except Exception:
-            key = ''
-    return key or 'demo'
 
 
 def utc_now():
@@ -54,98 +43,6 @@ def validate_dates(start, end):
     if (end - start).days > 365 * 15:
         raise UserError('Please select a historical period of at most 15 years.')
     return start.strftime('%Y-%m-%d'), end.strftime('%Y-%m-%d')
-
-
-# %% Financial REST API and JSON
-class TwelveDataClient:
-    """One provider, explicit price basis, bounded timeouts, no hidden fallback."""
-    base_url = 'https://api.twelvedata.com'
-    provider = PROVIDER
-    basis = PRICE_BASIS
-    source_tag = 'TWELVE'
-
-    def __init__(self, key=None, session=None, pause=8.0):
-        self.key = key or api_key()
-        self.session = session or requests.Session()
-        self.pause = pause
-        self.last_request = 0.0
-        self.calls = 0
-
-    def get(self, endpoint, params):
-        # Pace requests to stay within a typical Basic per-minute allowance.
-        wait = self.pause - (time.monotonic() - self.last_request)
-        if wait > 0:
-            time.sleep(wait)
-        self.last_request = time.monotonic()
-        self.calls += 1
-        try:
-            response = self.session.get(self.base_url + '/' + endpoint,
-                                        params={**params, 'apikey': self.key}, timeout=30)
-            if response.status_code == 429:
-                raise UserError('The API request limit has been reached. Please wait and try again later.')
-            if response.status_code in (401, 403):
-                raise UserError('This asset requires a personal API key or additional data access. Please check your Twelve Data settings.')
-            response.raise_for_status()
-            body = response.json()
-        except UserError:
-            raise
-        except (requests.RequestException, ValueError):
-            raise UserError('Data is temporarily unavailable. Please try again later.') from None
-        if not isinstance(body, dict):
-            raise UserError('Data is temporarily unavailable. Please try again later.')
-        if body.get('status') == 'error':
-            if body.get('code') == 429:
-                raise UserError('The API request limit has been reached. Please wait and try again later.')
-            if body.get('code') in (401, 403):
-                raise UserError('This asset requires a personal API key or additional data access. Please check your Twelve Data settings.')
-            raise UserError('Data is unavailable for this asset and period.')
-        return body
-
-    def search(self, query):
-        if not query or len(query.strip()) < 2:
-            return []
-        body = self.get('symbol_search', {'symbol': query.strip()[:80], 'outputsize': 120})
-        assets = []
-        seen = set()
-        for row in body.get('data', []):
-            if row.get('country') != 'United States' or row.get('currency') != 'USD':
-                continue
-            kind = row.get('instrument_type', '')
-            if kind.lower() not in ('common stock', 'etf'):
-                continue
-            symbol, exchange = row.get('symbol', ''), row.get('exchange', '')
-            mic = row.get('mic_code') or exchange
-            if not symbol or not exchange or not mic or not re.fullmatch(r'[A-Za-z0-9.\-^]+', symbol):
-                continue
-            ident = symbol + '|' + mic
-            if ident in seen:
-                continue
-            seen.add(ident)
-            assets.append({'asset_id': ident, 'symbol': symbol, 'name': row.get('instrument_name', symbol),
-                           'exchange': exchange, 'mic': mic, 'kind': kind, 'currency': 'USD'})
-        return assets[:40]
-
-    def history(self, asset, start, end):
-        body = self.get('time_series', {'symbol': asset['symbol'], 'exchange': asset['exchange'],
-                                      'interval': '1day', 'start_date': start,
-                                      'end_date': (pd.Timestamp(end)+pd.Timedelta(days=1)).strftime('%Y-%m-%d'),
-                                      'outputsize': 5000, 'order': 'ASC', 'adjust': 'splits'})
-        meta = body.get('meta', {})
-        if meta.get('symbol') != asset['symbol'] or meta.get('currency') != 'USD':
-            raise UserError('The API returned an incompatible asset or currency.')
-        returned_mic = meta.get('mic_code')
-        if returned_mic and returned_mic != asset['mic']:
-            raise UserError('The API returned a different exchange listing.')
-        if not body.get('values'):
-            raise UserError('Not enough historical data for this analysis.')
-        return body
-
-    def coverage(self,asset):
-        first=self.get('earliest_timestamp',{'symbol':asset['symbol'],'exchange':asset['exchange'],'interval':'1day'})
-        latest=self.get('time_series',{'symbol':asset['symbol'],'exchange':asset['exchange'],'interval':'1day','outputsize':3,'adjust':'splits'})
-        days=[pd.Timestamp(row['datetime']) for row in latest.get('values',[]) if pd.Timestamp(row['datetime'])<pd.Timestamp(datetime.now(timezone.utc).date())]
-        if not first.get('datetime') or not days: raise UserError('Available dates could not be verified for this asset.')
-        return pd.Timestamp(first['datetime']),max(days)
 
 
 # %% Cleaning financial observations
@@ -174,6 +71,10 @@ def clean_history(body, start, end):
 
 # %% SQLite schema and transactions
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS dataset_versions (
+    dataset TEXT NOT NULL, version INTEGER NOT NULL, created_at TEXT NOT NULL,
+    status TEXT NOT NULL, notes TEXT NOT NULL, PRIMARY KEY(dataset,version)
+);
 CREATE TABLE IF NOT EXISTS assets (
     asset_id TEXT PRIMARY KEY, symbol TEXT NOT NULL, name TEXT NOT NULL,
     exchange TEXT NOT NULL, mic TEXT NOT NULL, kind TEXT NOT NULL, currency TEXT NOT NULL
@@ -214,6 +115,14 @@ class PriceStore:
                 ON CONFLICT(asset_id) DO UPDATE SET name=excluded.name,exchange=excluded.exchange,
                 mic=excluded.mic,kind=excluded.kind,currency=excluded.currency''', assets)
 
+    def save_dataset_versions(self, frame):
+        records=[(row.dataset,int(row.version),row.created_at.isoformat(),row.status,row.notes)
+                 for row in frame.itertuples(index=False)]
+        with self.connect() as conn:
+            conn.executemany('''INSERT INTO dataset_versions VALUES (?,?,?,?,?)
+                ON CONFLICT(dataset,version) DO UPDATE SET created_at=excluded.created_at,
+                status=excluded.status,notes=excluded.notes''',records)
+
     def asset(self, ident):
         with self.connect() as conn:
             conn.row_factory = sqlite3.Row
@@ -246,6 +155,8 @@ class PriceStore:
                 return series, {'source': 'SQLite cache', 'fetched_at': cached[0], 'response_sha256':cached[2], **json.loads(cached[1])}
         body = client.history(asset,start,end)
         series,audit = clean_history(body,start,end)
+        if callable(getattr(client,'dataset_versions',None)):
+            self.save_dataset_versions(client.dataset_versions())
         provider=getattr(client,'provider',PROVIDER)
         basis=getattr(client,'basis',PRICE_BASIS)
         audit.update(provider=provider,basis=basis,lineage=body.get('lineage',{}))

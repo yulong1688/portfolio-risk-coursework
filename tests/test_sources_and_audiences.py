@@ -46,18 +46,6 @@ def test_source_switch_clears_old_selection_and_results(tmp_path):
     assert result['professional-report-store']['data'] is None
 
 
-def test_key_update_never_returns_the_secret_or_persists_it(tmp_path):
-    client=WorkspaceClient();app=create_app(PriceStore(tmp_path/'x.sqlite'),client)
-    secret='unit-test-only-placeholder'
-    result=dispatch(app,'..api-key-message.children',[('api-key-apply','n_clicks',1)],[('api-key-input','value',secret)])
-    assert client.key==secret
-    assert result['api-key-input']['value']=='' and secret not in json.dumps(result)
-    layout=app.server.test_client().get('/_dash-layout').json
-    field=next(node for node in walk(layout) if node.get('props',{}).get('id')=='api-key-input')
-    assert field['props']['type']=='password' and field['props']['persistence'] is False
-    assert secret not in json.dumps(layout)
-
-
 def test_public_is_default_and_exposes_historical_cutoff(tmp_path):
     app=create_app(PriceStore(tmp_path/'x.sqlite'),WorkspaceClient())
     result=dispatch(app,'..personal-source-note.children',[('personal-source','value','public'),('personal-assets','value',[])],
@@ -67,17 +55,7 @@ def test_public_is_default_and_exposes_historical_cutoff(tmp_path):
     layout=app.server.test_client().get('/_dash-layout').json
     source=next(node for node in walk(layout) if node.get('props',{}).get('id')=='personal-source')
     assert source['props']['value']=='public'
-    assert {option['value'] for option in source['props']['options']}=={'public','yfinance','twelve','mix'}
-
-
-def test_key_field_only_appears_for_twelve_in_active_workspace(tmp_path):
-    app=create_app(PriceStore(tmp_path/'x.sqlite'),WorkspaceClient())
-    for personal,professional,path,expected in [('public','public','/personal','none'),
-            ('twelve','public','/personal','block'),('twelve','public','/professional','none'),
-            ('mix','twelve','/professional','block'),('public','twelve','/history','none'),
-            ('yfinance','public','/personal','none')]:
-        result=dispatch(app,'api-key-settings.style',[('personal-source','value',personal),('professional-source','value',professional),('page-url','pathname',path)])
-        assert result['api-key-settings']['style']['display']==expected
+    assert {option['value'] for option in source['props']['options']}=={'public','yfinance','mix'}
 
 
 def test_mix_reconciles_adjustment_scale_and_only_fills_missing_dates():
@@ -97,7 +75,7 @@ def test_selected_assets_expose_their_own_years_and_shared_bounds(tmp_path):
     client=WorkspaceClient()
     client.coverage=lambda asset:(pd.Timestamp('2010-06-01'),pd.Timestamp('2024-12-31'))
     app=create_app(store,client)
-    result=dispatch(app,'..professional-source-note.children',[('professional-source','value','twelve'),('professional-assets','value',[ASSET['asset_id']])],
+    result=dispatch(app,'..professional-source-note.children',[('professional-source','value','public'),('professional-assets','value',[ASSET['asset_id']])],
         [('professional-dates','start_date','2000-01-01'),('professional-dates','end_date','2025-12-31')],changed='professional-assets.value')
     assert result['professional-dates']['min_date_allowed']=='2010-06-01'
     assert result['professional-dates']['max_date_allowed']=='2024-12-31'

@@ -17,6 +17,9 @@ class WorkspaceClient:
         prices,_=toy_prices()
         series=prices.A if asset['symbol']=='AAPL' else prices.B
         return {'values':[{'datetime':str(day.date()),'close':str(value)} for day,value in series.items()]}
+    def coverage(self,asset):
+        prices,_=toy_prices()
+        return prices.index.min(),prices.index.max()
 
 
 def dispatch(app, prefix, inputs, state=(), changed=None):
@@ -29,12 +32,12 @@ def dispatch(app, prefix, inputs, state=(), changed=None):
     for item in app.callback_map[callback_id]['state']:
         if item['id'].endswith('-portfolio-name') and not any(i==item['id'] for i,_,_ in state):
             state.append((item['id'],item['property'],None))
-    # Legacy numerical fixtures explicitly use the injected Twelve Data test client.
+    # Workspace fixtures use the injected public-data test client.
     for item in app.callback_map[callback_id]['inputs']:
         if item['id'].endswith('-incoming') and not any(i==item['id'] for i,_,_ in inputs):
             inputs.append((item['id'],item['property'],None))
         if item['id'].endswith('-source') and not any(i==item['id'] for i,_,_ in inputs):
-            inputs.append((item['id'],item['property'],'twelve'))
+            inputs.append((item['id'],item['property'],'public'))
     response=app.server.test_client().post('/_dash-update-component',json={
         'output':callback_id,'outputs':outputs,'inputs':[{'id':i,'property':p,'value':v} for i,p,v in inputs],
         'state':[{'id':i,'property':p,'value':v} for i,p,v in state],
@@ -133,20 +136,20 @@ def test_personal_portfolio_transfers_to_professional_without_reselection(tmp_pa
     identifiers=[ASSET['asset_id'],MSFT['asset_id']]
     rows=[{'asset_id':ident,'symbol':ident.split('|')[0],'amount':amount,'shock':-10} for ident,amount in zip(identifiers,[3000,1000])]
     transferred=dispatch(app,'..professional-incoming.data',[('page-url','pathname','/professional')],[
-        ('personal-assets','value',identifiers),('personal-holdings','data',rows),('personal-source','value','twelve'),
+        ('personal-assets','value',identifiers),('personal-holdings','data',rows),('personal-source','value','public'),
         ('personal-dates','start_date','2024-02-01'),('personal-dates','end_date','2024-08-30'),
         ('personal-window','value',20),('personal-threshold','value',.9),('personal-decay','value',.94),
         ('personal-portfolio-name','value','Shared portfolio'),('personal-refresh','value',[]),('personal-transfer-signature','data',None)])
     incoming=transferred['professional-incoming']['data']
-    assert incoming['holdings']==rows and transferred['professional-source']['value']=='twelve'
+    assert incoming['holdings']==rows and transferred['professional-source']['value']=='public'
     pattern=json.dumps({'asset':['ALL'],'type':'professional-suggestion'},sort_keys=True,separators=(',',':'))
-    selected=dispatch(app,'..professional-assets.value',[(pattern,'n_clicks',[]),('professional-source','value','twelve'),
+    selected=dispatch(app,'..professional-assets.value',[(pattern,'n_clicks',[]),('professional-source','value','public'),
         ('professional-incoming','data',incoming)],[('professional-assets','value',[])],changed='professional-incoming.data')
     assert selected['professional-assets']['value']==identifiers
     assert [option['value'] for option in selected['professional-assets']['options']]==identifiers
     copied=dispatch(app,'professional-holdings.data',[('professional-assets','value',identifiers),('professional-incoming','data',incoming)],
         [('professional-holdings','data',[])],changed='professional-incoming.data')
     assert copied['professional-holdings']['data']==rows
-    dates=dispatch(app,'..professional-source-note.children',[('professional-source','value','twelve'),('professional-assets','value',identifiers),('professional-incoming','data',incoming)],
+    dates=dispatch(app,'..professional-source-note.children',[('professional-source','value','public'),('professional-assets','value',identifiers),('professional-incoming','data',incoming)],
         [('professional-dates','start_date','2015-01-01'),('professional-dates','end_date','2019-12-31')],changed='professional-incoming.data')
     assert dates['professional-dates']['start_date']=='2024-02-01' and dates['professional-dates']['end_date']=='2024-08-30'

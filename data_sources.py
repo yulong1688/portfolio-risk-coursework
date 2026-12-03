@@ -11,6 +11,25 @@ PUBLIC_DATASETS={
 }
 
 
+def dataset_versions(body):
+    """Flatten real nested API version records; historical prices remain CSV."""
+    if not isinstance(body,dict) or body.get('isPrivate'):
+        raise UserError('The selected dataset is not publicly accessible.')
+    records=[{'dataset':body.get('ref','jacksoncrow/stock-market-dataset'),
+              'version':row.get('versionNumber'),'created_at':row.get('creationDate'),
+              'status':row.get('status',''),'notes':row.get('versionNotes','')}
+             for row in body.get('versions',[]) if isinstance(row,dict)]
+    frame=pd.DataFrame(records,columns=['dataset','version','created_at','status','notes'])
+    frame['version']=pd.to_numeric(frame['version'],errors='coerce')
+    frame['created_at']=pd.to_datetime(frame['created_at'],errors='coerce',utc=True)
+    frame=frame.dropna(subset=['version','created_at'])
+    frame=frame.loc[(frame['version']>0) & (frame['version']%1==0)].copy()
+    frame['version']=frame['version'].astype(int)
+    frame['status']=frame['status'].astype(str).str.strip()
+    frame['notes']=frame['notes'].fillna('').astype(str).str.strip()
+    return frame.drop_duplicates(['dataset','version']).sort_values('version').reset_index(drop=True)
+
+
 class PublicDatasetClient:
     provider='Kaggle public datasets'
     basis=ADJUSTED_BASIS
@@ -20,7 +39,7 @@ class PublicDatasetClient:
         self.cache=Path(cache);self.cache.mkdir(parents=True,exist_ok=True)
         self.calls=0; self.catalog=None;self.metadata={};self.sources={}
 
-    def _download(self,group,filename):
+    def _metadata(self,group='market'):
         owner,slug=PUBLIC_DATASETS[group]
         if group not in self.metadata:
             path=self.cache/(group+'_metadata.json')
@@ -32,6 +51,17 @@ class PublicDatasetClient:
                     raise UserError('The public dataset is temporarily unavailable. Try again later or select yfinance.') from None
                 path.write_text(json.dumps(body),encoding='utf-8')
             self.metadata[group]=json.loads(path.read_text(encoding='utf-8'))
+        body=self.metadata[group]
+        if not isinstance(body,dict) or body.get('isPrivate'):
+            raise UserError('The selected dataset is not publicly accessible.')
+        return body
+
+    def dataset_versions(self):
+        return dataset_versions(self._metadata())
+
+    def _download(self,group,filename):
+        owner,slug=PUBLIC_DATASETS[group]
+        self._metadata(group)
         version=2  # Pin the reviewed public snapshot.
         target=self.cache/(group+'_'+str(version)+'_'+filename.replace('/','_'))
         if not target.exists():
@@ -190,6 +220,10 @@ class MixDataClient:
 
     def __init__(self,public=None,yahoo=None):
         self.public=public or PublicDatasetClient();self.yahoo=yahoo or YFinanceClient();self.calls=0
+
+    def dataset_versions(self):
+        # Metadata is supplementary when only Yahoo supplies an asset.
+        return dataset_versions(getattr(self.public,'metadata',{}).get('market',{}))
 
     def search(self,query):
         try: matches=self.public.search(query)
