@@ -4,7 +4,7 @@ The official rubric was supplied on 3 December 2026. This maps requirements to e
 
 | Criterion | Points | Evidence |
 |---|---:|---|
-| API ingestion and cleaning | 4 | Anonymous requests with status/error checks. Nested JSON `versions` -> typed/deduplicated pandas -> SQLite; selected catalog/prices arrive as CSV. NumPy vectorized calculations. |
+| API ingestion and cleaning | 4 | Anonymous requests with status/error checks. Actual Yahoo nested JSON prices -> pandas cleaning -> SQLite -> financial analysis/charts. The public snapshot also demonstrates nested version metadata and selected CSV downloads. NumPy vectorized calculations. |
 | SQLite integration | 5 | `PriceStore` schema/transactions, reviewed public sample `.db`, SELECT/WHERE/JOIN/GROUP BY in the notebook. SQL supplies dashboard prices and saved reports. |
 | Visualization and layout | 5 | Plotly line, bar and heatmap types, color/labels/hover, separate audience layouts and multiple input controls. |
 | Callback interactivity | 5 | Multiple inputs/outputs and chained selections. Saved-report/comparison dropdowns immediately query SQLite and redraw charts; cleared selections handled. Professional chart clickData inspects allocations. Run buttons submit financial inputs together using State. |
@@ -13,7 +13,7 @@ The official rubric was supplied on 3 December 2026. This maps requirements to e
 
 ## Approved retained scope
 
-Keep both interfaces, portfolio risk, multi-asset PCA, rolling/EWMA analysis, stress tests, complete HTML reports, manual saves and portfolio comparisons. These analytical features extend the rubric's core technical pipeline. Simplification removes the keyed provider and credential controls; public data, yfinance and explicit Mix remain.
+Keep both interfaces, portfolio risk, multi-asset PCA, rolling/EWMA analysis, stress tests, complete HTML reports, manual saves and portfolio comparisons. These analytical features extend the rubric's core technical pipeline. Simplification removes the keyed provider and credential controls; public data, Yahoo requests/JSON, yfinance and explicit Mix remain.
 
 ## Remaining submission checks
 

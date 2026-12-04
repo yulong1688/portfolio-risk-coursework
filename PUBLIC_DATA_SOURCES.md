@@ -43,6 +43,15 @@ The fixed universe has survivorship bias and incomplete coverage of delisted/new
 
 ## Public-only policy (3 December 2026)
 
-The platform provides the public Kaggle snapshot, yfinance and explicit Mix. No provider requires an API key. Existing saved snapshots keep their original provider labels.
+The platform provides the public Kaggle snapshot, Yahoo requests/JSON, yfinance and explicit Mix. No provider requires an API key. Existing saved snapshots keep their original provider labels.
 
-The real nested metadata `versions` records become typed/deduplicated pandas rows, enter SQLite and are queried explicitly in the notebook. Historical price observations arrive as CSV. yfinance requires no key but is not labeled CC0 or guaranteed unlimited access; the CC0 label belongs to the archived Kaggle dataset. The separate direct Yahoo requests assessment was not integrated as another provider.
+The real nested metadata `versions` records become typed/deduplicated pandas rows, enter SQLite and are queried explicitly in the notebook. Historical price observations arrive as CSV. yfinance requires no key but is not labeled CC0 or guaranteed unlimited access; the CC0 label belongs to the archived Kaggle dataset. The previously tested direct Yahoo requests code is now integrated as an explicit option, with identifier suffix `|YAHOO_JSON`.
+
+
+## Yahoo direct requests/JSON
+
+`YahooRequestsClient` reuses the previously assessed search and chart endpoints. It sends bounded anonymous requests, checks HTTP status and JSON structure, filters search results to US equities/ETFs, and extracts the adjusted-close array with exchange-local trading dates. The requested end date is inclusive; current-day prices are excluded by the historical date controls. Missing adjusted fields stop the request rather than substituting unadjusted close.
+
+The returned observations pass through the existing cleaning, SQLite and analysis functions. Source-specific SQL rows record `Yahoo Finance via requests/JSON`; lineage records the actual nested field and raw-response hash. Coverage bounds use the provider's first-trade metadata and latest returned completed date; the requested sample is separately validated when prices are loaded.
+
+The executed notebook example has 502 common price dates per asset from 2 January 2024 to 31 December 2025, 1,506 SQL price rows and 501 returns. Raw Yahoo caches/databases remain excluded from Git; the reviewed public `.db` remains the archived dataset example. Yahoo data are not labeled CC0. Access may be denied or rate-limited, automated-use permission remains unestablished, and managed Google Colab execution is not claimed.

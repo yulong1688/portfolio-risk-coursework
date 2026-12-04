@@ -4,7 +4,7 @@ Local verification completed on 3 December 2026. Results below describe actual c
 
 ## Automated checks
 
-`python -m pytest -q`: **59 passed**. Tests cover portfolio weights and compounding, initial-loss drawdown, covariance/volatility identity, PCA scaling and orthonormality, rolling/EWMA calculations, missing-date alignment, SQLite initialization/cache/refresh, separate source namespaces, reports and callbacks.
+`python -m pytest -q`: **68 passed**. Tests cover portfolio weights and compounding, initial-loss drawdown, covariance/volatility identity, PCA scaling and orthonormality, rolling/EWMA calculations, missing-date alignment, SQLite initialization/cache/refresh, separate source namespaces, reports and callbacks.
 
 Public API checks cover HTTP failures, timeouts, invalid JSON and rejection of private metadata. Nested JSON version records are typed, cleaned, deduplicated, persisted and queried with SQL. A Mix regression verifies that supplemental metadata does not block Yahoo-only results during a public-source outage.
 
@@ -23,7 +23,7 @@ Test fixtures are synthetic software inputs and are not presented as market obse
 
 ## Notebook and browser
 
-The notebook executes **64 cells, including 44 code cells**, with no error outputs. It includes eight static PNG charts and matching interactive figures, full source implementation, SQL tables, interpretation and a local inline Dash launch with HTTP 200. Canonical code consistency is checked against the supporting modules.
+The notebook executes **67 cells, including 46 code cells**, with no error outputs. It includes ten static PNG charts and matching interactive figures, full source implementation, SQL tables, interpretation and a local inline Dash launch with HTTP 200. Canonical code consistency is checked against the supporting modules.
 
 Current personal and professional exports use self-contained HTML with written analysis followed by four and eight charts respectively. Saved-history downloads use the same format. Plotly is embedded for offline report viewing.
 
@@ -38,3 +38,12 @@ A chart sizing issue affecting the allocation/correlation row was corrected with
 - Runtime databases and personal saved reports remain local and ignored by Git. Only the reviewed public example is distributed.
 - Historical coverage, survivorship bias, daily rebalancing without costs, sample instability, missing exchange-calendar checks and hypothetical stress assumptions remain documented limitations.
 - Poster author details, poster PDF and team reflection are deferred. They are separate from this project implementation pass.
+
+
+## Direct JSON and readability verification
+
+- The new nested-JSON adapter is tested for adjusted-close selection, currency/shape mismatches, foreign-listing filtering, ETF support, SQL/risk integration and the existing workspace callback. HTTP 401/403/404/429/503 cases stop after one request.
+- Actual AAPL/MSFT/SPY JSON prices for 2024-2025 produced 502 dates each, 1,506 SQL rows and 501 common returns. The USD 5,000/3,000/2,000 example produced 45.26% cumulative return, 20.79% annualised volatility and -25.94% maximum drawdown. PCA retained 2/3 components, capturing about 92.7% of standardized variance.
+- In the browser, direct JSON search suggested Microsoft, Apple and SPY, displayed individual coverage, generated four personal charts, transferred the portfolio and generated all eight professional charts. The equal-weight 2023-2025 UI run contained 751 returns, with 18.37% annualised volatility, -23.67% drawdown and 108.30% cumulative return.
+- The original yfinance issue was reproduced as a network connection failure in the restricted development process. After restarting with normal network access, MSFT search, coverage, historical data and a four-chart personal report completed in the browser.
+- All project Python sources and tests were formatted consistently, notebook code cells use the same style, wildcard imports were removed and brief explanations were added to the core workflow. These changes preserve the existing modules and shared calculations. The complete test suite and notebook were rerun after dependency cleanup.

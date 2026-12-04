@@ -45,3 +45,8 @@ EWMA uses zero-mean squared returns, initialized from the first 20 returns, with
 
 
 Nested public JSON version records are explicitly normalized into pandas, persisted in SQLite and queried in the executed notebook. Keyed-provider code and credential controls were removed on 3 December, retaining all portfolio features.
+
+
+The direct Yahoo requests/JSON adapter now carries actual financial observations through pandas, SQLite, the four analytical modules and the Dash charts. The notebook executes a separate 2024-2025 JSON-price example, while the public snapshot remains the default. This makes the API evidence substantive financial data rather than only dataset-version metadata. Yahoo access/permission and managed-Colab limits remain documented.
+
+All project Python modules, tests and notebook code cells use consistent formatting. Wildcard imports have been replaced with explicit dependencies; key cleaning/statistical functions have short docstrings. UI, storage and report code continue to call the same analysis functions.

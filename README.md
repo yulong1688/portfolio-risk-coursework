@@ -40,7 +40,7 @@ Open either interface:
 - **Professional Analysis:** http://127.0.0.1:8050/professional — concise written analysis, then all eight available charts, multi-asset PCA, rolling/EWMA volatility and stress tables.
 - **Saved reports & comparison:** http://127.0.0.1:8050/history — reopen manually saved snapshots and compare two to six portfolios.
 
-The source menu defaults to **Single: public historical dataset**, version 2 of `jacksoncrow/stock-market-dataset`, ending 1 April 2020. It retrieves metadata and selected CSVs using requests and creates SQLite data automatically. Default dates are 2015–2019. Other choices are **Single: Yahoo Finance (yfinance)** and **Mix: public first + yfinance supplement**. Mix reconciles adjustment scales using overlapping observations before filling uncovered dates. The UI links to source pages, shows available years for each selected asset, and bounds dates by shared coverage. Source changes clear old selections/results. See `PUBLIC_DATA_SOURCES.md` for provenance, licensing and reconciliation details.
+The source menu defaults to **Single: public historical dataset**, version 2 of `jacksoncrow/stock-market-dataset`, ending 1 April 2020. It retrieves metadata and selected CSVs using requests and creates SQLite data automatically. Default dates are 2015–2019. Other choices are **Single: Yahoo Finance (requests / JSON)**, **Single: Yahoo Finance (yfinance)** and **Mix: public first + yfinance supplement**. Mix reconciles adjustment scales using overlapping observations before filling uncovered dates. The UI links to source pages, shows available years for each selected asset, and bounds dates by shared coverage. Source changes clear old selections/results. See `PUBLIC_DATA_SOURCES.md` for provenance, licensing and reconciliation details.
 
 Type a company name or ticker. Matching suggestions appear automatically after a short typing pause; click **+ Add**, then keep searching to add more stocks or ETFs, up to 12 assets. Each asset has its own editable investment amount. Total capital and percentage weights update automatically; remove assets using the selector's ×. PCA processes all selected varying assets together, requiring at least two.
 
@@ -88,7 +88,7 @@ Default Python requests endpoints, with status checks and readable errors:
 - Nested JSON metadata: `https://www.kaggle.com/api/v1/datasets/view/jacksoncrow/stock-market-dataset`. Flatten, type and deduplicate the real `versions` array, then persist it in SQLite `dataset_versions`.
 - CSV download: `https://www.kaggle.com/api/v1/datasets/download/jacksoncrow/stock-market-dataset/{filename}?datasetVersionNumber=2`. Download only `symbols_valid_meta.csv` and selected `stocks/{symbol}.csv` / `etfs/{symbol}.csv` files.
 
-**Data flow:** requests -> nested JSON metadata / selected CSV observations -> pandas cleaning -> SQLite -> parameterized SQL -> NumPy risk calculations -> Plotly -> Dash callbacks. Price observations arrive as CSV; they are not misrepresented as a JSON price API. Optional yfinance is a separate adapter.
+**Data flow:** requests -> nested JSON metadata / selected CSV observations -> pandas cleaning -> SQLite -> parameterized SQL -> NumPy risk calculations -> Plotly -> Dash callbacks. Price observations arrive as CSV; they are not misrepresented as a JSON price API. The Yahoo requests/JSON adapter parses actual adjusted daily prices from the nested chart response; yfinance remains a separate optional adapter.
 
 The reviewed `examples/Portfolio_Risk_Demo.db` contains public AAPL/MSFT/SPY example data only. Runtime databases and personal saved reports under `data/` remain ignored.
 
@@ -99,3 +99,34 @@ The reviewed `examples/Portfolio_Risk_Demo.db` contains public AAPL/MSFT/SPY exa
 ![Professional analysis and model controls](docs/images/professional-dashboard.jpg)
 
 See [RUBRIC_CHECKLIST.md](RUBRIC_CHECKLIST.md) for the official requirements and remaining submission items. Public GitHub storage does not host a continuously running Dash server.
+
+
+## Direct JSON prices
+
+Select **Single: Yahoo Finance (requests / JSON)**, search by company name or ticker, add assets and run either report. This option uses Python requests directly, without yfinance or an API key:
+
+- Search: `https://query1.finance.yahoo.com/v1/finance/search`
+- Daily prices: `https://query1.finance.yahoo.com/v8/finance/chart/{symbol}`
+- Price field: `chart.result[0].indicators.adjclose[0].adjclose`, aligned to the returned timestamps in the exchange timezone.
+
+The notebook includes a complete AAPL/MSFT/SPY JSON-price example for 2024-2025: real API response, pandas cleaning, SQLite persistence/querying, all four analysis modules and charts. This financial-data pipeline is separate from the public dataset's JSON version metadata. Sources have distinct identifiers and their observations are not silently mixed. The distributed example database still contains only the reviewed public snapshot.
+
+Yahoo's interfaces are unofficial and may deny or limit requests. HTTP 429 stops the request; no retry loop, identity rotation or hidden provider fallback is used. A successful response does not establish automated-use permission, guaranteed availability or a CC0 license. Google Colab execution remains unverified.
+
+![Personal report generated from actual JSON prices](docs/images/yahoo-json-personal.jpg)
+
+## Reading the code
+
+Read the modules in this order. Each has one main responsibility; both audiences reuse the same calculations.
+
+| File | Responsibility |
+|---|---|
+| `data_sources.py` | Search assets and retrieve public CSV or Yahoo adjusted prices. Start with `YahooRequestsClient.get`, `search` and `history` for the requests workflow. |
+| `risk_core.py` | Clean observations, manage SQLite, align prices and run the four analysis modules through `run_analysis`. |
+| `risk_charts.py` | Turn completed analysis results into Plotly figures. |
+| `dashboard.py` | Arrange controls and connect user actions to the shared analysis functions. The stylesheet is expanded into readable rules. |
+| `report_history.py` | Prepare snapshots and save only after an explicit Save action. |
+| `report_export.py` | Export the same report and original charts as self-contained HTML. |
+| `app.py` | Start the local Dash server. |
+
+The notebook shows the same implementation in sequential sections. Project modules use explicit imports, consistent indentation and descriptive function names, with short explanations for the main cleaning and statistical steps. Tests live in `tests/`; numerical fixtures are clearly separated from actual financial observations.
