@@ -1,24 +1,21 @@
-# Official final-project requirements (29 points)
+# Official rubric coverage
 
-The official rubric was supplied on 3 December 2026. This maps requirements to evidence; it does not predict a grade or claim every PPT exercise is included.
+The seven technical components are grouped into five technical scoring categories (24 points), with a separate poster/presentation category (5 points). This is evidence mapping, not a predicted grade.
 
-| Criterion | Points | Evidence |
+| Category | Points | Inspectable evidence |
 |---|---:|---|
-| API ingestion and cleaning | 4 | Anonymous requests with status/error checks. Actual Yahoo nested JSON prices -> pandas cleaning -> SQLite -> financial analysis/charts. The public snapshot also demonstrates nested version metadata and selected CSV downloads. NumPy vectorized calculations. |
-| SQLite integration | 5 | `PriceStore` schema/transactions, reviewed public sample `.db`, SELECT/WHERE/JOIN/GROUP BY in the notebook. SQL supplies dashboard prices and saved reports. |
-| Visualization and layout | 5 | Plotly line, bar and heatmap types, color/labels/hover, separate audience layouts and multiple input controls. |
-| Callback interactivity | 5 | Multiple inputs/outputs and chained selections. Saved-report/comparison dropdowns immediately query SQLite and redraw charts; cleared selections handled. Professional chart clickData inspects allocations. Run buttons submit financial inputs together using State. |
-| GitHub and documentation | 5 | Public repository and incremental history, modular code, executed notebook, requirements, public example database, endpoint/dataflow/setup documentation and actual dashboard screenshots. |
-| Poster and presentation | 5 | Six-topic, ten-minute guide for three members. **Poster PDF and author details are deferred.** A walkthrough guide or HTML risk report is not the poster. |
+| API ingestion and cleaning | 4 | requests with HTTP/error checks; actual nested Yahoo JSON → typed pandas prices → cleaning → SQL → financial calculations and charts. The public snapshot is independently reproducible. |
+| SQLite integration | 5 | Appropriate keys/types, foreign keys, transactional persistence, example `.db`; SELECT/WHERE feed the app, JOIN/GROUP BY appear in the notebook. |
+| Plotly and Dash layout | 5 | Line, bar and heatmap types; titles/axes/hover/series colors; separate audiences, a shared control panel, organized chart grid, readable CSS and multiple controls. |
+| Callback interactivity | 5 | Multi-input/multi-output callbacks, chained search → assets → holdings → weights/dates, explicit buttons with State, and saved-report/comparison dropdowns that immediately query SQLite and redraw charts. Empty selections/invalid inputs are tested. |
+| Public GitHub and documentation | 5 | Preserved real incremental history; modular code, complete executed notebook, requirements, public example database, endpoint/dataflow/setup documentation and real UI screenshots. |
+| Poster and presentation | 5 | **Deferred:** poster PDF/authors/QR codes, ten-minute three-person presentation and actual group reflection. The guide is not the poster. |
 
-## Approved retained scope
+## Minimum live demonstration
 
-Keep both interfaces, portfolio risk, multi-asset PCA, rolling/EWMA analysis, stress tests, complete HTML reports, manual saves and portfolio comparisons. These analytical features extend the rubric's core technical pipeline. Simplification removes the keyed provider and credential controls; public data, Yahoo requests/JSON, yfinance and explicit Mix remain.
+1. Choose a source, search/add several assets, edit amounts and show actual coverage bounds.
+2. Run the personal report; choose Professional Analysis and optional parameters, then run all four modules.
+3. Save two analyses explicitly. Change the saved-report and comparison dropdowns to demonstrate immediate SQL-backed chart updates. Clear the selections and show the handled empty state.
+4. Show the notebook's actual JSON fields, cleaned frame, SQL summary and financial outputs; open the public repository and example database.
 
-## Remaining submission checks
-
-- Complete author names and a high-resolution poster PDF: Colab/GitHub QR codes, problem, pipeline/schema, 2–3 chart findings and live UI screenshots.
-- Verify the actual Google Colab runtime/proxy and classroom network; local HTTP success does not establish Colab success.
-- Rehearse three members presenting two topics each in ten minutes, and complete the instructor's group reflection honestly.
-
-The project demonstrates the main technologies in the supplied course. It need not reproduce every lecture example, SQL command or plot. Public GitHub shares code and saved notebook outputs; Dash needs a running Python process.
+The requirement for a public repository does not require a fabricated development duration or permanent public app hosting. A running Python process/kernel is needed. The actual Google Colab proxy/runtime and classroom network remain separate environment checks.

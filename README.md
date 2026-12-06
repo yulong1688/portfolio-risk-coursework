@@ -1,132 +1,95 @@
-# Interactive Portfolio Risk Analysis Platform
+# Portfolio Risk Analysis — Coursework Edition
 
-Graduate Programming for Data Science final project. The primary deliverable is an English, executable Google Colab notebook; supporting Python files use the same implementation.
+A Programming for Data Science final project: public web data → cleaning → SQLite → portfolio analysis → Plotly → Dash.
 
-This repository is public. Credentials, API caches and local databases are excluded from Git.
+[Read the executed notebook](https://github.com/yulong1688/portfolio-risk-coursework/blob/main/Portfolio_Risk_Analysis.ipynb) · [Open in Google Colab](https://colab.research.google.com/github/yulong1688/portfolio-risk-coursework/blob/main/Portfolio_Risk_Analysis.ipynb)
 
-Read the complete [model notebook on GitHub](https://github.com/yulong1688/portfolio-risk-final-project/blob/main/Portfolio_Risk_Analysis.ipynb), or [open it in Google Colab](https://colab.research.google.com/github/yulong1688/portfolio-risk-final-project/blob/main/Portfolio_Risk_Analysis.ipynb). Running a managed Colab session requires Google sign-in; live Colab execution remains unverified. GitHub displays the source and saved notebook outputs; the interactive Dash interface needs a running Python process or notebook kernel.
+## Questions and audiences
 
-## Scope
+How did a selected portfolio perform? How large were its price swings and drawdown? How much movement did its assets share? What changed recently, and what losses follow from assumed shocks?
 
-US stocks and ETFs, daily adjusted prices, requests/JSON, pandas/NumPy cleaning, SQLite caching, portfolio risk, standardized PCA, rolling/EWMA volatility, hypothetical stress tests, two audience-specific Dash interfaces, manual report history and portfolio comparison.
+The personal page explains these questions in everyday English. The professional page shows concise text, selectable model parameters and all available charts. Both use one portfolio form and the same financial functions. Choose Professional Analysis explicitly after the personal report; assets, amounts and dates remain selected.
 
-## Start with the notebook
+## Run locally
 
-1. Upload `Portfolio_Risk_Analysis.ipynb` to Google Colab or open it in Jupyter.
-2. All retained sources work without API keys. The default is a pinned public historical dataset; yfinance and public-first Mix remain optional.
-3. Run all cells in order. The setup cell installs missing required libraries. The notebook displays the implementation, formulas, outputs, interpretations and the live Dash launch.
-4. The notebook runs the real AAPL/MSFT/SPY portfolio with $5,000/$3,000/$2,000 allocations over 2015–2019. All four modules, including multi-asset PCA, use the free historical snapshot.
-
-`Portfolio_Risk_Analysis.html` is a saved reading preview with tables and static chart images. A saved HTML export cannot operate the live Dash application; that requires a running Python process or notebook kernel. Colab inline/external launch instructions are supplied, but a live Google Colab session was not tested here.
-
-## Run the dashboard locally
-
-Python 3.11 or newer is recommended. In a terminal opened in this project:
+Open a terminal in this project, with Python 3.11 or newer:
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements-tested.txt
-```
-
-Start with the free public dataset:
-
-```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe app.py
 ```
 
-Open either interface:
+Open http://127.0.0.1:8060/personal or http://127.0.0.1:8060/professional. On macOS/Linux use `.venv/bin/python`. Internet access is needed for downloads and Yahoo requests. Valid file/SQL caches are reused. No personal API key is required.
 
-- **Personal Risk Report:** http://127.0.0.1:8050/personal — everyday English, daily swing measures, plain chart labels and monetary loss examples.
-- **Professional Analysis:** http://127.0.0.1:8050/professional — concise written analysis, then all eight available charts, multi-asset PCA, rolling/EWMA volatility and stress tables.
-- **Saved reports & comparison:** http://127.0.0.1:8050/history — reopen manually saved snapshots and compare two to six portfolios.
+Type a company name or ticker, click **+ Add**, and continue searching for up to 12 stocks/ETFs. Edit each investment amount and choose historical dates. The source note links to its publisher and shows each selected asset's years and shared bounds. Run the report, then optionally save or download it. Missing assets display **Sorry, we couldn't find that asset.**
 
-The source menu defaults to **Single: public historical dataset**, version 2 of `jacksoncrow/stock-market-dataset`, ending 1 April 2020. It retrieves metadata and selected CSVs using requests and creates SQLite data automatically. Default dates are 2015–2019. Other choices are **Single: Yahoo Finance (requests / JSON)**, **Single: Yahoo Finance (yfinance)** and **Mix: public first + yfinance supplement**. Mix reconciles adjustment scales using overlapping observations before filling uncovered dates. The UI links to source pages, shows available years for each selected asset, and bounds dates by shared coverage. Source changes clear old selections/results. See `PUBLIC_DATA_SOURCES.md` for provenance, licensing and reconciliation details.
+Successful analysis does not save automatically. **Save analysis** stores an immutable local snapshot. **Saved reports & comparison** reopens either written report with its original charts, and its dropdown compares two to six saved portfolios immediately from SQLite. Different dates/sources are flagged. All downloads use self-contained HTML: text first, original charts last. There is no account synchronization.
 
-Type a company name or ticker. Matching suggestions appear automatically after a short typing pause; click **+ Add**, then keep searching to add more stocks or ETFs, up to 12 assets. Each asset has its own editable investment amount. Total capital and percentage weights update automatically; remove assets using the selector's ×. PCA processes all selected varying assets together, requiring at least two.
+## Exactly two sources
 
-Choose dates and click **Generate My Report** or **Run Analysis**. Personal charts precede its plain-English report. The professional page places the written report first and all eight available charts afterward. Successful runs scroll to results. Entering Professional Analysis imports the personal portfolio's source, assets, amounts, dates, name and default parameters; unchanged personal inputs do not repeatedly overwrite professional edits. Rerun after changing or importing inputs.
+| Source | Requests endpoints | Coverage and access |
+|---|---|---|
+| Kaggle public snapshot, version 2 | `https://www.kaggle.com/api/v1/datasets/view/jacksoncrow/stock-market-dataset`; `https://www.kaggle.com/api/v1/datasets/download/jacksoncrow/stock-market-dataset/{filename}?datasetVersionNumber=2` | CC0 label; source ends 1 April 2020. Download the catalog and selected CSVs only. |
+| Yahoo Finance requests/JSON | `https://query1.finance.yahoo.com/v1/finance/search`; `https://query1.finance.yahoo.com/v8/finance/chart/{symbol}` | Anonymous, unofficial JSON endpoints; actual adjusted daily prices. Can deny or rate-limit access. |
 
-Both interfaces use **Download report with charts** and the same self-contained HTML format: written analysis first, all original charts at the end, with embedded Plotly for offline use. Personal exports retain plain-English wording and four charts; professional exports retain their concise wording and eight available charts. History downloads use the same format. `Example_Personal_Report.html` and `Example_Professional_Report.html` are the executed real-data examples.
+Kaggle is the default reproducible example for 2015–2019. Its publisher identifies Yahoo Finance upstream. `Adj Close` includes splits and cash dividends. The Yahoo example uses 2024–2025 and extracts `chart.result[0].indicators.adjclose[0].adjclose` alongside timestamps. CSV prices are not described as JSON. No yfinance, Mix mode, API-key UI or automatic provider switching remains. See [DATA_SOURCES.md](DATA_SOURCES.md).
 
-In the current professional result, click a bar in **Portfolio allocation** to display that holding's weight and USD amount. This uses the Week 13 chart-as-input callback pattern; the complete course mapping is in `WEEK_13_CALLBACKS.md`.
+Yahoo access success does not establish automated-use permission or guarantee availability. Yahoo data are not labeled CC0. HTTP 401/403/429 stops the request; the project does not rotate identities or retry around access restrictions. Managed Google Colab execution remains unverified.
 
-After the personal report, choose **Continue to Professional Analysis**, select advanced parameters and click **Run Analysis**. This is an explicit user choice; generating the personal report leaves the personal workspace open.
+## Pipeline and database
 
-Analysis is **not automatically saved**. Optionally name the portfolio, then click **Save analysis**. The history page reopens the original reports and charts, shows saved inputs and parameters, and downloads either version without new market requests. Comparison includes capital, dates, source, cumulative return, annualised volatility, maximum drawdown and cumulative-return curves. Differing periods or sources are flagged. Saved history persists in the local SQLite file across app restarts; unsaved results disappear on reload. Colab runtime deletion removes its temporary files unless the database is downloaded or stored persistently. There is no cloud synchronization.
-
-For macOS/Linux, use `.venv/bin/python`. No key configuration is needed.
-
-SQLite creates `data/portfolio.sqlite` automatically when the app starts. No dataset upload or manual SQL operation is needed. A repeated valid historical request uses the 24-hour cache. Select **Refresh cached prices from API** to refresh a selected portfolio. Local databases and the notebook's separate `data/notebook_demo.sqlite` are ignored by Git.
-
-## Methods
-
-Amounts define constant weights in a daily-rebalanced historical illustration. Annualised volatility is sample daily standard deviation × √252; the personal display also expresses daily volatility directly. Maximum drawdown includes the initial wealth baseline. PCA standardizes asset returns; EWMA is zero-mean and initialized over 20 returns. Recent/prior comparison windows are 20 and 126 nonoverlapping sessions. Public/yfinance adjusted prices account for splits and cash dividends. Fees and taxes are excluded. Every result records its source and basis.
-
-## Validation and presentation
-
-```powershell
-.venv\Scripts\python.exe -m pytest -q
+```mermaid
+flowchart LR
+  API[Kaggle CSV / Yahoo JSON] --> Requests[requests + HTTP checks]
+  Requests --> Clean[pandas cleaning]
+  Clean --> SQL[SQLite assets / prices / fetches]
+  SQL --> Math[NumPy portfolio calculations]
+  Math --> Charts[Plotly line / bar / heatmap]
+  Charts --> Dash[Dash personal / professional pages]
+  Dash --> Saved[Explicit SQLite report snapshots]
+  Saved --> Compare[Reactive report and comparison dropdowns]
 ```
 
-`VALIDATION.md` records actual local execution, numerical tests, API access, UI checks and remaining limitations. Numerical tests use clearly labeled synthetic fixtures, not fabricated financial evidence. `PRESENTATION_GUIDE.md` provides a classroom walkthrough aligned to the supplied Unit 15 outline.
+`assets` has a source-specific primary key. `prices` has an asset/date key, positive prices, a foreign key, provider and price basis. `fetches` records coverage, retrieval time, response hash and cleaning audit. `analysis_history` stores only explicitly saved report snapshots. SQL uses parameters; SELECT/WHERE feed prices to the app, and the notebook demonstrates JOIN/GROUP BY summaries.
 
-The notebook includes an automatically generated example risk report and real financial outputs. The platform is for educational analysis, without investment recommendations or price predictions. It is not permanently hosted and has no authentication; the default local server is intended for an individual academic demonstration.
-
-## Data access
-
-Default public data and real multi-asset PCA were tested without a financial API key. yfinance search and AAPL history were also tested.
-
-No retained source requires a personal key. A live Google Colab proxy launch remains a separate unverified environment check.
-
-
-## Research questions and API pipeline
-
-How have portfolio returns, drawdown and volatility varied? How much standardized co-movement do the selected assets share? Has recent volatility changed? What losses follow from explicitly assumed shocks?
-
-Default Python requests endpoints, with status checks and readable errors:
-
-- Nested JSON metadata: `https://www.kaggle.com/api/v1/datasets/view/jacksoncrow/stock-market-dataset`. Flatten, type and deduplicate the real `versions` array, then persist it in SQLite `dataset_versions`.
-- CSV download: `https://www.kaggle.com/api/v1/datasets/download/jacksoncrow/stock-market-dataset/{filename}?datasetVersionNumber=2`. Download only `symbols_valid_meta.csv` and selected `stocks/{symbol}.csv` / `etfs/{symbol}.csv` files.
-
-**Data flow:** requests -> nested JSON metadata / selected CSV observations -> pandas cleaning -> SQLite -> parameterized SQL -> NumPy risk calculations -> Plotly -> Dash callbacks. Price observations arrive as CSV; they are not misrepresented as a JSON price API. The Yahoo requests/JSON adapter parses actual adjusted daily prices from the nested chart response; yfinance remains a separate optional adapter.
-
-The reviewed `examples/Portfolio_Risk_Demo.db` contains public AAPL/MSFT/SPY example data only. Runtime databases and personal saved reports under `data/` remain ignored.
-
-## Working dashboard screenshots
-
-![Personal interface with real public-data results](docs/images/personal-dashboard.jpg)
-
-![Professional analysis and model controls](docs/images/professional-dashboard.jpg)
-
-See [RUBRIC_CHECKLIST.md](RUBRIC_CHECKLIST.md) for the official requirements and remaining submission items. Public GitHub storage does not host a continuously running Dash server.
-
-
-## Direct JSON prices
-
-Select **Single: Yahoo Finance (requests / JSON)**, search by company name or ticker, add assets and run either report. This option uses Python requests directly, without yfinance or an API key:
-
-- Search: `https://query1.finance.yahoo.com/v1/finance/search`
-- Daily prices: `https://query1.finance.yahoo.com/v8/finance/chart/{symbol}`
-- Price field: `chart.result[0].indicators.adjclose[0].adjclose`, aligned to the returned timestamps in the exchange timezone.
-
-The notebook includes a complete AAPL/MSFT/SPY JSON-price example for 2024-2025: real API response, pandas cleaning, SQLite persistence/querying, all four analysis modules and charts. This financial-data pipeline is separate from the public dataset's JSON version metadata. Sources have distinct identifiers and their observations are not silently mixed. The distributed example database still contains only the reviewed public snapshot.
-
-Yahoo's interfaces are unofficial and may deny or limit requests. HTTP 429 stops the request; no retry loop, identity rotation or hidden provider fallback is used. A successful response does not establish automated-use permission, guaranteed availability or a CC0 license. Google Colab execution remains unverified.
-
-![Personal report generated from actual JSON prices](docs/images/yahoo-json-personal.jpg)
+The app creates ignored `data/portfolio.db`; the notebook uses separate example databases. [examples/Portfolio_Risk_Demo.db](examples/Portfolio_Risk_Demo.db) contains only reviewed public AAPL/MSFT/SPY data. Personal runtime histories, caches and Yahoo databases are excluded from Git.
 
 ## Reading the code
 
-Read the modules in this order. Each has one main responsibility; both audiences reuse the same calculations.
+The original statistical methods are retained. Refactoring shares controls and callbacks instead of copying separate personal/professional forms.
 
-| File | Responsibility |
+| File | Main responsibility |
 |---|---|
-| `data_sources.py` | Search assets and retrieve public CSV or Yahoo adjusted prices. Start with `YahooRequestsClient.get`, `search` and `history` for the requests workflow. |
-| `risk_core.py` | Clean observations, manage SQLite, align prices and run the four analysis modules through `run_analysis`. |
-| `risk_charts.py` | Turn completed analysis results into Plotly figures. |
-| `dashboard.py` | Arrange controls and connect user actions to the shared analysis functions. The stylesheet is expanded into readable rules. |
-| `report_history.py` | Prepare snapshots and save only after an explicit Save action. |
-| `report_export.py` | Export the same report and original charts as self-contained HTML. |
-| `app.py` | Start the local Dash server. |
+| `data_sources.py` | Kaggle downloads and Yahoo requests/JSON parsing |
+| `risk_core.py` | Cleaning, SQLite, weights, portfolio risk, PCA, volatility and stress |
+| `risk_charts.py` | Shared labeled Plotly figures |
+| `views.py` | Personal/professional wording and chart arrangement |
+| `dashboard.py` | One portfolio form, page navigation and callbacks |
+| `report_history.py` / `report_export.py` | Explicit snapshots and complete HTML downloads |
+| `app.py` / `assets/style.css` | Server entry point and readable stylesheet |
 
-The notebook shows the same implementation in sequential sections. Project modules use explicit imports, consistent indentation and descriptive function names, with short explanations for the main cleaning and statistical steps. Tests live in `tests/`; numerical fixtures are clearly separated from actual financial observations.
+The notebook contains these implementations in teaching order and runs both real-data examples. Constants and functions use explicit imports; comments explain price handling, model assumptions and save boundaries. [MIGRATION.md](MIGRATION.md) identifies the original project and preserved commit history.
+
+## Methods and checks
+
+Input amounts define constant daily-rebalanced weights. Volatility uses sample standard deviation × √252; maximum drawdown includes initial wealth. PCA standardizes returns. EWMA uses a zero-mean assumption and a 20-return initialization. Recent/prior windows do not overlap. Missing prices are not imputed; an interrupted common sample is shortened and disclosed. Costs, taxes, survivorship bias and absent exchange-calendar checks remain limitations. Stress scenarios are hypothetical.
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest -q
+```
+
+Tests use labeled synthetic numerical fixtures, separate from financial examples. [VALIDATION.md](VALIDATION.md) records actual checks; [RUBRIC_CHECKLIST.md](RUBRIC_CHECKLIST.md) maps the official requirements. A public GitHub link shares source and saved outputs, not a permanently running Dash service.
+
+## Working dashboard
+
+![Personal report](docs/images/personal-dashboard.jpg)
+
+![Professional analysis](docs/images/professional-dashboard.jpg)
+
+![Yahoo JSON data through the interface](docs/images/yahoo-json-personal.jpg)
+
+## Presentation stage
+
+The instructor also requires a poster PDF, three presenters with two topics each in ten minutes, Colab/GitHub QR codes, and a group reflection. Those presentation deliverables remain deferred; see [PRESENTATION_GUIDE.md](PRESENTATION_GUIDE.md). Completing the technical pipeline does not complete the poster category.

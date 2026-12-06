@@ -1,49 +1,42 @@
-# Validation record
+# Coursework validation
 
-Local verification completed on 3 December 2026. Results below describe actual checks, with environment limits stated separately.
+Checks completed locally on 5 December 2026. This edition starts from the original project and retains its analysis functions, financial reports, Plotly charts and explicit report snapshots.
 
-## Automated checks
+## Code and automated checks
 
-`python -m pytest -q`: **68 passed**. Tests cover portfolio weights and compounding, initial-loss drawdown, covariance/volatility identity, PCA scaling and orthonormality, rolling/EWMA calculations, missing-date alignment, SQLite initialization/cache/refresh, separate source namespaces, reports and callbacks.
+`python -m pytest -q`: **41 passed**. Focused tests cover cleaning, missing-date alignment, weights and compounding, initial-loss drawdown, covariance/volatility, standardized PCA, rolling/EWMA calculations, SQLite persistence/cache and source separation. Yahoo fixtures exercise actual nested adjusted-close fields, invalid payloads and HTTP 401/403/404/429/503 handling. Synthetic fixtures are software tests, not observed market data.
 
-Public API checks cover HTTP failures, timeouts, invalid JSON and rejection of private metadata. Nested JSON version records are typed, cleaned, deduplicated, persisted and queried with SQL. A Mix regression verifies that supplemental metadata does not block Yahoo-only results during a public-source outage.
+Workspace checks cover the two-source menu, shared portfolio controls, four/eight chart outputs, empty selections and invalid inputs, source resets, explicit saves, repeat-save protection, reopening/comparison without new market requests, and HTML downloads. Dash DataTable gives a future-deprecation warning in the tested version; it currently works.
 
-Workspace checks cover suggestions, multiple assets, retained amounts, source changes, dates/coverage, personal-to-professional transfer, four/eight charts, empty selections and allocation clickData. History checks verify explicit saving, repeat-click protection, durable snapshots, reopening without market requests, comparison and shared HTML downloads. No key fields or keyed providers remain.
+The runtime Python and separate CSS contain **1,982 physical lines**, including blank lines and comments, compared with **2,985** in the original runtime files: **33.6% fewer**. The executed notebook has **2,069 code-cell lines**, including its self-contained implementation and examples. Supporting modules repeat the implementation for local use; these are two delivery formats, not two separate analysis systems. Comments and descriptive names remain.
 
-Test fixtures are synthetic software inputs and are not presented as market observations. The bounded Dash version warns that built-in DataTable is deprecated for a future release; the tested component still works.
+AST comparisons confirm that `clean_history`, `allocations`, `align_prices`, `portfolio_risk`, `pca_analysis`, `time_risk`, `stress_tests` and `risk_report` match the original. The chart, history and export functions are also retained. Every implementation definition in the notebook matches its supporting module.
 
-## Public data and SQL
+## Real data and SQLite
 
-- A fresh anonymous Kaggle REST metadata request returned **HTTP 200**, public access, **CC0: Public Domain**, current version **2** and **two nested version records**. No Authorization or Cookie header was sent.
-- Previously retrieved public catalog and selected AAPL/MSFT/SPY CSVs are reused from disk. The source ends on **1 April 2020**; start dates differ by security. Adj Close includes splits and cash dividends.
-- The real 2015–2019 sample contains **1,258 price dates per asset, 3,774 SQL price rows and 1,257 daily returns**, effective **2 January 2015–31 December 2019**. No prices are imputed.
-- The notebook's USD 5,000/3,000/2,000 allocation produces approximately **19.57% annualised volatility, -27.87% maximum drawdown and 192.66% cumulative return**. PCA retains **2/3 components**, capturing approximately **92.5%** of standardized variance.
-- A reviewed `examples/Portfolio_Risk_Demo.db` includes three public assets, 3,774 prices, fetch audits and two metadata-version rows. It contains no personal report-history table. SQLite integrity and foreign-key checks pass.
-- Optional yfinance search/AAPL history and real AAPL/MSFT/SPY Mix were tested during development. Yahoo availability and revisions remain external; these sources are retained as explicit choices.
+- The public example uses Kaggle's pinned v2 stock-market dataset, marked CC0 by its publisher. The snapshot ends on 1 April 2020. Dates vary by asset; adjusted close includes splits and dividends. Sources and limitations are documented in `DATA_SOURCES.md` and shown in the interface.
+- AAPL/MSFT/SPY for 2015–2019 yield **1,258 price dates per asset, 3,774 SQLite price rows and 1,257 daily returns**, effective 2 January 2015–31 December 2019. USD 5,000/3,000/2,000 produces approximately **192.66% cumulative return, 19.57% annualised volatility and -27.87% maximum drawdown**. PCA retains 2/3 components, explaining about 92.5% of standardized variance.
+- The Yahoo example uses direct Python requests and nested JSON adjusted closing prices for 2024–2025. AAPL/MSFT/SPY yield **502 dates per asset, 1,506 SQLite price rows and 501 common daily returns**. The same example weights produce approximately **45.26% cumulative return, 20.79% annualised volatility and -25.94% maximum drawdown**. This is actual price JSON, not metadata substituted for price ingestion.
+- The reviewed `examples/Portfolio_Risk_Demo.db` contains only three public assets, 3,774 public prices and fetch audits. It excludes personal report history, Yahoo runtime data and the retired metadata-version table. Integrity and foreign-key checks pass. SELECT/WHERE and JOIN/GROUP BY results appear in the notebook.
 
-## Notebook and browser
+## Executed notebook and reports
 
-The notebook executes **67 cells, including 46 code cells**, with no error outputs. It includes ten static PNG charts and matching interactive figures, full source implementation, SQL tables, interpretation and a local inline Dash launch with HTTP 200. Canonical code consistency is checked against the supporting modules.
+The saved notebook contains **67 cells, including 34 code cells**, executed sequentially without error outputs. Ten static PNGs accompany interactive Plotly figures. Both real-data sources pass through pandas cleaning, SQLite, risk calculations, reports and figures. Local Dash endpoint and inline notebook launch checks returned HTTP 200. This does not establish execution in a managed Google Colab runtime.
 
-Current personal and professional exports use self-contained HTML with written analysis followed by four and eight charts respectively. Saved-history downloads use the same format. Plotly is embedded for offline report viewing.
+The personal and professional example exports use self-contained HTML with written reports followed by **four and eight charts** respectively. The download callbacks use the same exporter; automated checks inspect their complete HTML content. Plotly is embedded for offline viewing. The browser automation's download-event check did not complete, so a native browser-file download is not claimed as an observed result.
 
-The public-only interface was exercised with actual AAPL/MSFT/SPY searches and additions. Per-asset years and source attribution appear, personal inputs transfer to professional analysis, and the professional result displays all eight charts. The equal-weight UI example has **18.03% annualised volatility, -24.87% drawdown and 174.99% cumulative return**, distinct from the notebook's weights.
+## Browser workflows
 
-A chart sizing issue affecting the allocation/correlation row was corrected with explicit graph heights. All eight professional charts were observed at **390 pixels** in the browser. Clicking AAPL displayed **33.3% allocation and USD 1,000.00** from the active snapshot. The README includes screenshots of the working interfaces.
+Actual searches and additions of AAPL/MSFT/SPY were exercised for both sources. Coverage links and per-asset years were visible. Both personal and professional pages displayed four and eight charts, with the same portfolio inputs carried between pages and advanced parameters shown on the professional page.
 
-## Limits and deferred work
+The public equal-weight USD 3,000 example returned **174.99%**, with **18.03% annualised volatility and -24.87% drawdown**. It was saved manually as report #1. Increasing AAPL to USD 2,000 (USD 4,000 total) returned **181.32%**, with **19.18% volatility and -27.93% drawdown**, saved as report #2. Reopening #1 in professional mode displayed all eight graphs; selecting both records immediately displayed their SQL-backed comparison curve and table. These test snapshots stay in the ignored local runtime database.
 
-- The actual managed Google Colab runtime/proxy and classroom network remain unverified. Local notebook execution does not establish those results.
-- Dash requires a running Python process. Public GitHub shares the source and saved notebook outputs; it is not permanent live hosting.
-- Runtime databases and personal saved reports remain local and ignored by Git. Only the reviewed public example is distributed.
-- Historical coverage, survivorship bias, daily rebalancing without costs, sample instability, missing exchange-calendar checks and hypothetical stress assumptions remain documented limitations.
-- Poster author details, poster PDF and team reflection are deferred. They are separate from this project implementation pass.
+The Yahoo equal-weight 2024–2025 interface run displayed **501 returns, 44.59% cumulative return, 19.10% annualised volatility and -23.67% drawdown**. It also generated all eight professional graphs. README screenshots come from this coursework edition.
 
+## Limits and remaining presentation work
 
-## Direct JSON and readability verification
+Yahoo's endpoint is unofficial and can deny or throttle access. No API key, retry evasion or silent source substitution is used. Current results do not establish unlimited access, a redistribution licence or permission for every automated use. The default Kaggle snapshot remains the reproducible source.
 
-- The new nested-JSON adapter is tested for adjusted-close selection, currency/shape mismatches, foreign-listing filtering, ETF support, SQL/risk integration and the existing workspace callback. HTTP 401/403/404/429/503 cases stop after one request.
-- Actual AAPL/MSFT/SPY JSON prices for 2024-2025 produced 502 dates each, 1,506 SQL rows and 501 common returns. The USD 5,000/3,000/2,000 example produced 45.26% cumulative return, 20.79% annualised volatility and -25.94% maximum drawdown. PCA retained 2/3 components, capturing about 92.7% of standardized variance.
-- In the browser, direct JSON search suggested Microsoft, Apple and SPY, displayed individual coverage, generated four personal charts, transferred the portfolio and generated all eight professional charts. The equal-weight 2023-2025 UI run contained 751 returns, with 18.37% annualised volatility, -23.67% drawdown and 108.30% cumulative return.
-- The original yfinance issue was reproduced as a network connection failure in the restricted development process. After restarting with normal network access, MSFT search, coverage, historical data and a four-chart personal report completed in the browser.
-- All project Python sources and tests were formatted consistently, notebook code cells use the same style, wildcard imports were removed and brief explanations were added to the core workflow. These changes preserve the existing modules and shared calculations. The complete test suite and notebook were rerun after dependency cleanup.
+The managed Colab proxy/runtime and classroom network remain unverified. GitHub shares source and saved outputs; a live Dash app requires a running Python process. Runtime caches and personal histories are ignored by Git.
+
+Survivorship bias, missing shared market dates, daily rebalancing without costs, in-sample PCA and hypothetical stress assumptions remain documented methodological limits. The **poster PDF, author details, presentation and actual group reflection remain deferred**. The implementation covers the technical evidence; it does not complete the five-point presentation category or guarantee a grade.
