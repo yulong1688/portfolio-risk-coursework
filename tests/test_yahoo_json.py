@@ -1,5 +1,4 @@
-"""Nested Yahoo chart parsing and the live-adapter callback contract."""
-import json
+"""Regression checks for adjusted-price JSON, search filtering and HTTP errors."""
 import requests
 import pandas as pd
 import pytest

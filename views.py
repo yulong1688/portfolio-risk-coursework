@@ -1,4 +1,4 @@
-"""Audience-specific views, reused from the original project."""
+"""Personal and professional report views."""
 # %% Shared report and chart views
 from dash import html, dcc, dash_table
 import numpy as np
@@ -35,7 +35,7 @@ def graph_card(fig, graph_id=None, detail_id=None):
 
 
 def render_results(result, mode):
-    """Use the original calculations and figures, with concise audience-specific labels."""
+    """Render shared results with labels and detail appropriate to the selected audience."""
     figures = analysis_figures(result)
     risk = result["risk"]
     personal = mode == "personal"

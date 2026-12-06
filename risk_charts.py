@@ -1,4 +1,4 @@
-"""Plotly views shared with the notebook and both dashboard modes."""
+"""Plotly figures shared by both dashboard modes."""
 # %% Plotly imports and visual style
 import plotly.express as px
 import plotly.graph_objects as go

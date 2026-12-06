@@ -4,4 +4,3 @@ requests>=2.31,<3
 scikit-learn>=1.4,<2
 plotly>=6.1,<7
 dash>=3,<5
-comm>=0.2.2,<1

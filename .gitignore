@@ -1,17 +1,10 @@
 .env*
-!.env.example
 *.key
 *key.txt
 __pycache__/
 .pytest_cache/
-.ipynb_checkpoints/
 .venv/
 data/
 *.sqlite*
 *.db
 *.log
-validation/browser/
-
-
-# Reviewed public sample; personal runtime databases stay ignored.
-!examples/Portfolio_Risk_Demo.db

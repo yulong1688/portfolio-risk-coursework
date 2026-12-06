@@ -1,4 +1,4 @@
-"""Shared implementation, also printed in full in the academic notebook."""
+"""Price cleaning, SQLite storage and shared portfolio calculations."""
 # %% Imports and settings
 from pathlib import Path
 from datetime import datetime, timezone

@@ -224,7 +224,7 @@ class YahooRequestsClient:
         self.session = session or requests.Session()
         self.session.headers.update(
             {
-                "User-Agent": "PortfolioRiskExplorer/1.0 (Python requests; academic project)",
+                "User-Agent": "PortfolioRiskExplorer/1.0 (Python requests)",
                 "Accept": "application/json",
             }
         )
