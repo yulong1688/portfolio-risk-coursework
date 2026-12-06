@@ -67,10 +67,6 @@ def clean_history(body, start, end):
 
 # %% SQLite schema and transactions
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS dataset_versions (
-    dataset TEXT NOT NULL, version INTEGER NOT NULL, created_at TEXT NOT NULL,
-    status TEXT NOT NULL, notes TEXT NOT NULL, PRIMARY KEY(dataset,version)
-);
 CREATE TABLE IF NOT EXISTS assets (
     asset_id TEXT PRIMARY KEY, symbol TEXT NOT NULL, name TEXT NOT NULL,
     exchange TEXT NOT NULL, mic TEXT NOT NULL, kind TEXT NOT NULL, currency TEXT NOT NULL
@@ -112,19 +108,6 @@ class PriceStore:
                 ON CONFLICT(asset_id) DO UPDATE SET name=excluded.name,exchange=excluded.exchange,
                 mic=excluded.mic,kind=excluded.kind,currency=excluded.currency""",
                 assets,
-            )
-
-    def save_dataset_versions(self, frame):
-        records = [
-            (row.dataset, int(row.version), row.created_at.isoformat(), row.status, row.notes)
-            for row in frame.itertuples(index=False)
-        ]
-        with self.connect() as conn:
-            conn.executemany(
-                """INSERT INTO dataset_versions VALUES (?,?,?,?,?)
-                ON CONFLICT(dataset,version) DO UPDATE SET created_at=excluded.created_at,
-                status=excluded.status,notes=excluded.notes""",
-                records,
             )
 
     def asset(self, ident):
@@ -178,8 +161,6 @@ class PriceStore:
                 }
         body = client.history(asset, start, end)
         series, audit = clean_history(body, start, end)
-        if callable(getattr(client, "dataset_versions", None)):
-            self.save_dataset_versions(client.dataset_versions())
         provider = getattr(client, "provider", PROVIDER)
         basis = getattr(client, "basis", PRICE_BASIS)
         audit.update(provider=provider, basis=basis, lineage=body.get("lineage", {}))
@@ -483,14 +464,7 @@ def run_analysis(
     """Load SQL-backed prices and run the four shared analysis modules."""
     weights, total = allocations(identifiers, amounts)
     tag = getattr(client, "source_tag", None)
-    if tag and any(
-        (
-            not ident.endswith("|" + tag)
-            if tag in ("PUBLIC", "YFINANCE", "MIX")
-            else ident.endswith(("|PUBLIC", "|YFINANCE", "|MIX"))
-        )
-        for ident in identifiers
-    ):
+    if tag and any(not ident.endswith("|" + tag) for ident in identifiers):
         raise UserError("Please reselect your assets after changing the data source.")
     start, end = validate_dates(start, end)
     # Validate parameters before making any external requests.

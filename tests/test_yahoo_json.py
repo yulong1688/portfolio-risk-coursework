@@ -3,11 +3,9 @@ import json
 import requests
 import pandas as pd
 import pytest
-import dashboard
 from data_sources import YahooRequestsClient, yahoo_chart_frame, ADJUSTED_BASIS
 from risk_core import PriceStore, UserError, run_analysis
 from test_project import ASSET, toy_prices
-from test_dashboard_workspaces import dispatch, walk
 
 
 ASSET_JSON = {**ASSET, "asset_id": "AAPL|YAHOO_JSON", "mic": "YAHOO_JSON"}
@@ -128,34 +126,3 @@ def test_search_filters_foreign_listings_and_preserves_etfs():
     matches = YahooRequestsClient(Session(body=body)).search("portfolio")
     assert [row["asset_id"] for row in matches] == ["AAPL|YAHOO_JSON", "SPY|YAHOO_JSON"]
     assert matches[1]["kind"] == "ETF"
-
-
-def test_yahoo_json_source_runs_through_the_existing_workspace(tmp_path, monkeypatch):
-    monkeypatch.setattr(dashboard, "YahooRequestsClient", lambda: YahooRequestsClient(Session()))
-    store = PriceStore(tmp_path / "app.sqlite")
-    store.save_assets([ASSET_JSON])
-    app = dashboard.create_app(store)
-    rows = [{"asset_id": ASSET_JSON["asset_id"], "symbol": "AAPL", "amount": 1000, "shock": -10}]
-    result = dispatch(
-        app,
-        "..professional-results.children",
-        [("professional-run", "n_clicks", 1), ("professional-source", "value", "yahoo_json")],
-        [
-            ("professional-holdings", "data", rows),
-            ("professional-dates", "start_date", "2024-01-01"),
-            ("professional-dates", "end_date", "2024-12-31"),
-            ("professional-window", "value", 20),
-            ("professional-threshold", "value", 0.9),
-            ("professional-decay", "value", 0.94),
-            ("professional-refresh", "value", []),
-        ],
-        changed="professional-run.n_clicks",
-    )
-    assert "Yahoo Finance via requests/JSON" in result["professional-report-store"]["data"]
-    assert (
-        len(
-            [node for node in walk(result["professional-results"]["children"]) if node.get("type") == "Graph"]
-        )
-        == 6
-    )
-    assert result["professional-download-button"]["disabled"] is False

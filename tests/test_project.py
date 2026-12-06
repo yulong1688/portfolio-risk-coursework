@@ -222,7 +222,7 @@ def test_dash_layout_and_callback_result(tmp_path):
 
     store = PriceStore(tmp_path / "app.sqlite")
     store.save_assets([ASSET])
-    app = create_app(store, FakeClient())
+    app = create_app(store, {"public": FakeClient(), "yahoo_json": FakeClient()})
     browser = app.server.test_client()
     for endpoint in ["/", "/_dash-layout", "/_dash-dependencies"]:
         assert browser.get(endpoint).status_code == 200
@@ -271,3 +271,14 @@ def test_provider_date_boundary_is_filtered_inclusively():
         "2024-12-31",
     )
     assert list(prices.index) == [pd.Timestamp("2024-12-31")]
+
+
+@pytest.mark.parametrize("tag,wrong_id", [("PUBLIC", "AAPL|YAHOO_JSON"), ("YAHOO_JSON", "AAPL|PUBLIC")])
+def test_two_source_namespaces_cannot_share_cached_prices(tmp_path, tag, wrong_id):
+    client = FakeClient()
+    client.source_tag = tag
+    with pytest.raises(UserError, match="reselect"):
+        run_analysis(
+            PriceStore(tmp_path / "isolated.db"), client, [wrong_id], [1000], "2024-01-01", "2024-12-31"
+        )
+    assert client.calls == 0
