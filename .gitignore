@@ -1,0 +1,10 @@
+/data/
+/assets/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+.env*
+*.key
+*key.txt
+*.db
+!examples/Portfolio_Risk_Demo.db
