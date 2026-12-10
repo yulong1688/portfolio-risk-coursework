@@ -109,7 +109,7 @@ External services can still be unavailable. A first download needs network acces
 ## Data pipeline
 
 ```mermaid
-flowchart LR
+flowchart TD
     A["Kaggle CSV / Yahoo JSON"] --> B["requests + HTTP checks"]
     B --> C["pandas / NumPy cleaning"]
     C --> D[(SQLite)]
@@ -166,7 +166,7 @@ Line charts show performance and changing risk, bars show allocations and hypoth
 | [requirements.txt](requirements.txt) | Runtime dependency ranges matching the notebook setup |
 | [examples/Portfolio_Risk_Demo.db](examples/Portfolio_Risk_Demo.db) | Public historical sample and retrieval audits |
 | [examples/public_snapshot.zip](examples/public_snapshot.zip) | Original Kaggle v2 catalog and five price files for reproducible loading |
-| [docs/images](docs/images) | Actual dashboard screenshots |
+| [docs/images](https://github.com/yulong1688/portfolio-risk-coursework/tree/main/docs/images) | Actual dashboard screenshots |
 
 The notebook separates data ingestion, storage, analysis, charts, report handling and interface construction into named sections and reusable functions. Project changes are recorded in the repository's commit history.
 
